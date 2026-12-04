@@ -16,6 +16,9 @@ abstract final class Rotte {
   static const pazienteOggi = '/paziente/oggi';
   static const pazienteDieta = '/paziente/dieta';
   static const pazienteAndamento = '/paziente/andamento';
+
+  /// Storico dei check-in, dentro Andamento (UC_GD_3, NP_1_PAZ).
+  static const pazienteStorico = '/paziente/andamento/storico';
   static const pazienteVisite = '/paziente/visite';
   static const pazienteProfilo = '/paziente/profilo';
   static const pazienteCollegamento = '/paziente/collegamento';

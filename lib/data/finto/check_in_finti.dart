@@ -71,6 +71,26 @@ abstract final class CheckInFinti {
       }
     }
     finte.checkIn.precarica(DietaFinta.pazienteId, righe);
+    // Qualche commento del nutrizionista (RF_GD_8): sul fuori piano e sul
+    // saltato più recenti e su un giorno andato bene.
+    final salvate = finte.checkIn.righeDi(DietaFinta.pazienteId)
+      ..sort((a, b) => b.data.compareTo(a.data));
+    final commenti = {
+      StatoCheckIn.fuoriPiano:
+          'Nessun problema per la pizza: il giorno dopo torna al piano.',
+      StatoCheckIn.saltato: 'Se salti il pranzo, uno spuntino con yogurt aiuta ad arrivare a cena.',
+      StatoCheckIn.alternativa: 'Ottima scelta l\'alternativa, continua così!',
+    };
+    for (final e in commenti.entries) {
+      final c = salvate.where((c) => c.stato == e.key).firstOrNull;
+      if (c != null) {
+        finte.checkIn.commenta(
+          c.id!,
+          e.value,
+          il: c.data.add(const Duration(hours: 21)),
+        );
+      }
+    }
     // Qualche pasto extra (RF_GD_6), fuori dal punteggio.
     finte.checkIn.precaricaExtra(DietaFinta.pazienteId, [
       for (final d in const [2, 6, 13, 20, 27])

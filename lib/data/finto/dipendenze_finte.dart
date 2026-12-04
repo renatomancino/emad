@@ -33,7 +33,7 @@ class DipendenzeFinte {
     obiettivi = ObiettiviRepositoryFinto();
     piani = PianiRepositoryFinto();
     modelli = ModelliRepositoryFinto();
-    checkIn = CheckInRepositoryFinto();
+    checkIn = CheckInRepositoryFinto(piani: piani);
     alimenti = AlimentiRepositoryImpl(
       cache: AlimentiCacheInMemoria(),
       online: alimentiOnline,

@@ -1,5 +1,8 @@
 import '../../domain/modelli/check_in.dart';
 import '../../domain/modelli/pasto_extra.dart';
+import '../../domain/modelli/storico.dart';
+import '../../domain/modelli/piano_alimentare.dart';
+import 'piani_repository_finto.dart';
 import '../../domain/regole/check_in.dart';
 import '../../domain/repository/check_in_repository.dart';
 import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
@@ -8,8 +11,22 @@ import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
 /// Applica le stesse regole del database: una riga per paziente, pasto e
 /// data, e correzione solo entro [giorniCorrezioneCheckIn].
 class CheckInRepositoryFinto extends CheckInRepository {
-  CheckInRepositoryFinto({DateTime Function()? adesso})
+  CheckInRepositoryFinto({DateTime Function()? adesso, this.piani})
     : adesso = adesso ?? DateTime.now;
+
+  /// Piani finti, per sapere tipo e giorno dei pasti nello storico.
+  PianiRepositoryFinto? piani;
+
+  /// Commenti del nutrizionista, per id del check-in.
+  final Map<String, List<CommentoCheckIn>> _commenti = {};
+
+  /// Aggiunge un commento del nutrizionista a un check-in (dati di prova e
+  /// test; la scrittura vera è nella scheda Commenti).
+  void commenta(String checkInId, String testo, {DateTime? il}) {
+    (_commenti[checkInId] ??= []).add(
+      CommentoCheckIn(testo: testo, creatoIl: il ?? adesso()),
+    );
+  }
 
   /// Orologio usato per la finestra di correzione; i test lo fissano.
   DateTime Function() adesso;
@@ -179,5 +196,69 @@ class CheckInRepositoryFinto extends CheckInRepository {
     salvataggi++;
     notifyListeners();
     return salvato;
+  }
+
+  @override
+  Future<PaginaStorico> storico(
+    String pazienteId, {
+    required DateTime al,
+  }) async {
+    if (ritardo > Duration.zero) await Future<void>.delayed(ritardo);
+    _controlla();
+    final fine = soloData(al);
+    final inizio = fine.subtract(
+      const Duration(days: CheckInRepository.giorniPerPagina - 1),
+    );
+    bool nelPeriodo(DateTime d) =>
+        !soloData(d).isBefore(inizio) && !soloData(d).isAfter(fine);
+    final checkIn = righeDi(pazienteId).where((c) => nelPeriodo(c.data));
+    final extra = extraDi(pazienteId).where((e) => nelPeriodo(e.data));
+    final date = {
+      for (final c in checkIn) soloData(c.data),
+      for (final e in extra) e.data,
+    }.toList()..sort((a, b) => b.compareTo(a));
+    final giorni = <GiornoStorico>[];
+    for (final d in date) {
+      final voci = <VoceStorico>[];
+      final previsti = <String>{};
+      for (final c in checkIn.where((c) => soloData(c.data) == d)) {
+        final trovato = piani?.pastoConGiorno(c.pastoId);
+        if (trovato != null) {
+          previsti.addAll(trovato.giorno.pasti.map((p) => p.chiave));
+        }
+        AlternativaPiano? alternativa;
+        for (final v in trovato?.pasto.voci ?? const <VocePiano>[]) {
+          for (final a in v.alternative) {
+            if (a.id != null && a.id == c.alternativaId) alternativa = a;
+          }
+        }
+        voci.add(
+          VoceStorico(
+            checkIn: c,
+            tipo: trovato?.pasto.tipo ?? TipoPasto.spuntino,
+            orario: trovato?.pasto.orario,
+            alternativaNome: alternativa?.alimento.nome,
+            alternativaQuantitaG: alternativa?.quantitaG,
+            commenti: [...?_commenti[c.id]],
+          ),
+        );
+      }
+      voci.sort((a, b) => a.tipo.index.compareTo(b.tipo.index));
+      giorni.add(
+        GiornoStorico(
+          data: d,
+          voci: voci,
+          pastiPrevisti: previsti.toList(),
+          extra: [
+            for (final e in extra)
+              if (e.data == d) e,
+          ],
+        ),
+      );
+    }
+    final altri =
+        righeDi(pazienteId).any((c) => soloData(c.data).isBefore(inizio)) ||
+        extraDi(pazienteId).any((e) => e.data.isBefore(inizio));
+    return PaginaStorico(giorni: giorni, dal: inizio, al: fine, altri: altri);
   }
 }

@@ -37,3 +37,18 @@ Il check-in di un paziente reale va provato con un piano assegnato. Attenzione: 
 | 12 | Un pasto → **Fuori piano** → **Pizza** → **Salva** | Il pasto mostra "Fuori piano" e sotto "Pizza" |
 
 Provato sull'emulatore Android il 04/12/2026: passi 9–12.
+
+## Storico dei check-in
+
+```bash
+flutter run --dart-define=CENATO_RUOLO_FINTO=paziente
+```
+
+| # | Cosa fai | Atteso |
+|---|---|---|
+| 13 | Andamento → **Storico dei check-in** | Giorni dal più recente (ieri per primo, 2 di 4 pasti), aderenza del giorno, pillole di stato con i colori di Oggi |
+| 14 | Guarda un giorno con un fuori piano | Etichetta "Pizza", commento "Il tuo nutrizionista: …" in evidenza, "Pasto extra: Merenda · Dolce" con la nota che non conta |
+| 15 | Scorri fino in fondo | Le pagine si caricano da sole; in fondo "Inizio dello storico" (35 giorni di dati) |
+| 16 | Tira verso il basso in cima | Si ricarica dall'inizio |
+
+Provato sull'emulatore Android il 04/12/2026: passi 13–15.

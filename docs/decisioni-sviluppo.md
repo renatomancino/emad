@@ -361,3 +361,14 @@ La scheda vuole il pasto extra con tipo di pasto, etichetta rapida e nota; `past
 - Pasto extra: il tipo è proposto secondo l'ora (`tipoPerOrario`), quindi bastano "Pasto extra", etichetta e "Salva" (3 tocchi). Il foglio salva da sé: se l'invio fallisce resta aperto con "Riprova" e i dati scelti.
 - L'aderenza ignora i pasti extra per costruzione: `aderenzaGiorno` riceve solo check-in (test in `test/pasto_extra_test.dart`).
 - "L'etichetta è visibile al nutrizionista nel dettaglio paziente": il dettaglio paziente non esiste ancora (scheda di Renato); il dato è salvato in `check_in.etichetta` e `pasti_extra` e le policy lo rendono già leggibile al nutrizionista.
+
+## Storico dei check-in (FASE 3, 04/12/2026)
+
+Scheda Trello: *[MC] Storico dei check-in (paziente)* (UC_GD_3, RF_GD_8, NP_1_PAZ).
+
+### D48 · Pagine per finestra di 14 giorni, solo giorni con dati
+
+- `CheckInRepository.storico(pazienteId, al:)` restituisce i giorni con check-in o pasti extra nei 14 giorni fino ad `al`, dal più recente, e se ci sono dati più vecchi. Su Supabase è una lettura sola di `check_in` con i join su `pasti`, `alternative` → `alimenti` e `commenti`, più `pasti_extra` e il conteggio dei pasti previsti dei giorni toccati (per l'aderenza).
+- Si mostrano **solo i giorni con almeno un dato**: un giorno senza nessun check-in non compare (nello storico del paziente non serve; il nutrizionista vede "non usa l'app" dalla data dell'ultimo check-in nella dashboard di Renato). Una finestra vuota si salta da sola.
+- L'aderenza del giorno è `aderenzaGiorno` (D45) sui pasti previsti della versione del piano a cui si riferiscono i check-in.
+- Accesso: Andamento → "Storico dei check-in" (`/paziente/andamento/storico`). Sola lettura: nessun pulsante di stato; la correzione resta in Oggi.

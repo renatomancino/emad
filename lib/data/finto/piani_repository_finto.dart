@@ -159,4 +159,19 @@ class PianiRepositoryFinto extends PianiRepository {
     notifyListeners();
     return nuova;
   }
+
+  /// Il pasto con id [pastoId] in qualunque versione, con il suo giorno (per
+  /// lo storico dei check-in finto); `null` se non c'è.
+  ({PastoPiano pasto, GiornoPiano giorno})? pastoConGiorno(String pastoId) {
+    for (final lista in _versioni.values) {
+      for (final piano in lista) {
+        for (final g in piano.giorni) {
+          for (final p in g.pasti) {
+            if (p.chiave == pastoId) return (pasto: p, giorno: g);
+          }
+        }
+      }
+    }
+    return null;
+  }
 }

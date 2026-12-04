@@ -15,7 +15,14 @@ class AndamentoPage extends StatelessWidget {
       titolo: Testi.andamento,
       sottotitolo: 'Peso, aderenza e commenti',
       icona: Icons.show_chart,
-      descrizione: 'Qui vedrai peso, aderenza della settimana, commenti del nutrizionista e storico dei check-in (UC_GM_1, UC_GM_2, UC_GC_2, UC_GD_3).',
+      descrizione: 'Qui vedrai peso, aderenza della settimana e commenti del nutrizionista (UC_GM_1, UC_GM_2, UC_GC_2).',
+      // Lo storico dei check-in è già disponibile (UC_GD_3).
+      contenutoExtra: OutlinedButton.icon(
+        key: const Key('apri-storico'),
+        onPressed: () => context.push(Rotte.pazienteStorico),
+        icon: const Icon(Icons.history),
+        label: const Text('Storico dei check-in'),
+      ),
       azioni: [
         IconButton(
           tooltip: Testi.profilo,
