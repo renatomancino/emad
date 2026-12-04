@@ -345,3 +345,19 @@ Per correggere "entro il giorno successivo" (RF_GD_3) il paziente deve vedere i 
 `aderenzaGiorno` e `mediaAderenza` in `lib/domain/regole/aderenza.dart`: media dei punti dei pasti previsti, non segnato = 0, pasti extra mai inclusi. I punti stanno nell'enum `StatoCheckIn`. È l'interfaccia provvisoria (TODO per la scheda di Renato "Calcolo aderenza, semaforo e dashboard"): il semaforo non è implementato qui.
 
 **Da segnalare a Renato:** le policy dei check-in usano `current_date` del server (UTC). Tra mezzanotte e l'una (ora italiana; le due con l'ora legale) un check-in di "oggi" ha una data successiva a `current_date` e viene rifiutato. Non si è toccata la migrazione 002.
+
+## Pasto extra e fuori piano rapido (FASE 3, 04/12/2026)
+
+Scheda Trello: *[MC] Pasto extra e fuori piano rapido* (UC_GD_2, RF_GD_6, RF_GD_7, SC_GD_3, RNF_U_1).
+
+### D46 · Tipo di pasto nel pasto extra (migrazione 010)
+
+La scheda vuole il pasto extra con tipo di pasto, etichetta rapida e nota; `pasti_extra` (001) non aveva il tipo. La migrazione `010_pasti_extra_tipo.sql` aggiunge la colonna **facoltativa** `tipo` (enum `tipo_pasto`); nessuna policy nuova. **Da applicare** sul Supabase del gruppo prima della prova con il database, poi `supabase/tests/pasti_extra.sql` (7 OK). Finché non è applicata, l'app con Supabase non riesce a salvare un pasto extra.
+
+### D47 · Etichette, tocchi e salvataggio
+
+- Etichette in `lib/core/costanti/etichette_pasto.dart` (Pizza, Ristorante, Dolce, Aperitivo, Altro), uguali per "Fuori piano" e pasto extra. Nota breve di 140 caratteri al massimo (il database ne accetta 280).
+- Fuori piano: etichetta **o** nota; "Salva" si attiva con almeno una. Tocchi: Fuori piano, etichetta, Salva = 3.
+- Pasto extra: il tipo è proposto secondo l'ora (`tipoPerOrario`), quindi bastano "Pasto extra", etichetta e "Salva" (3 tocchi). Il foglio salva da sé: se l'invio fallisce resta aperto con "Riprova" e i dati scelti.
+- L'aderenza ignora i pasti extra per costruzione: `aderenzaGiorno` riceve solo check-in (test in `test/pasto_extra_test.dart`).
+- "L'etichetta è visibile al nutrizionista nel dettaglio paziente": il dettaglio paziente non esiste ancora (scheda di Renato); il dato è salvato in `check_in.etichetta` e `pasti_extra` e le policy lo rendono già leggibile al nutrizionista.

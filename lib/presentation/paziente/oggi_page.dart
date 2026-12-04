@@ -9,6 +9,7 @@ import '../../core/router/rotte.dart';
 import '../../core/tema/tema.dart';
 import '../../domain/modelli/check_in.dart';
 import '../../domain/modelli/obiettivi.dart';
+import '../../domain/modelli/pasto_extra.dart';
 import '../../domain/modelli/piano_alimentare.dart';
 import '../../domain/regole/calcoli_piano.dart';
 import '../../domain/regole/check_in.dart';
@@ -21,6 +22,7 @@ import '../comuni/stati_view.dart';
 import '../nutrizionista/alimenti/ricerca_alimento.dart' show formattaValore;
 import 'check_in_sheet.dart';
 import 'check_in_stile.dart';
+import 'pasto_extra_sheet.dart';
 
 /// Testi della sezione Oggi (in un punto solo, così i test li ritrovano).
 abstract final class TestiOggi {
@@ -75,6 +77,9 @@ class _OggiPageState extends State<OggiPage> {
   /// Check-in confermati dal server per il giorno mostrato, per pasto.
   Map<String, CheckIn> _registrati = {};
 
+  /// Pasti extra del giorno mostrato (RF_GD_6): fuori dal punteggio.
+  List<PastoExtra> _extra = const [];
+
   /// Scelte non salvate (invio fallito), per pasto: restano finché il
   /// paziente non riprova o sceglie altro.
   final Map<String, CheckIn> _inSospeso = {};
@@ -128,16 +133,19 @@ class _OggiPageState extends State<OggiPage> {
       PianoAlimentare? piano;
       Obiettivi? obiettivi;
       var checkIn = const <CheckIn>[];
+      var extra = const <PastoExtra>[];
       if (id != null) {
         // Letture indipendenti: in parallelo.
         final r = await Future.wait<Object?>([
           dip.piani.corrente(id),
           dip.obiettivi.corrente(id),
           dip.checkIn.delGiorno(id, data),
+          dip.checkIn.extraDelGiorno(id, data),
         ]);
         piano = r[0] as PianoAlimentare?;
         obiettivi = r[1] as Obiettivi?;
         checkIn = r[2] as List<CheckIn>;
+        extra = r[3] as List<PastoExtra>;
       }
       if (!mounted || numero != _richiesta) return;
       setState(() {
@@ -145,6 +153,7 @@ class _OggiPageState extends State<OggiPage> {
         _piano = piano;
         _obiettivi = obiettivi;
         _registrati = {for (final c in checkIn) c.pastoId: c};
+        _extra = extra;
         _caricato = true;
         _errore = null;
       });
@@ -169,6 +178,7 @@ class _OggiPageState extends State<OggiPage> {
     setState(() {
       _giorno = g;
       _registrati = {};
+      _extra = const [];
     });
     _carica();
   }
@@ -268,6 +278,25 @@ class _OggiPageState extends State<OggiPage> {
     }
   }
 
+  /// "+ Pasto extra" (UC_GD_2): il foglio salva da sé e resta aperto se
+  /// l'invio fallisce; qui si aggiunge all'elenco solo quello confermato.
+  Future<void> _pastoExtra() async {
+    final id = _pazienteId;
+    if (id == null) return;
+    final data = _data;
+    final salvato = await segnalaPastoExtra(
+      context,
+      data: data,
+      adesso: widget.adesso(),
+      salva: (e) => widget.dip.checkIn.registraExtra(id, e),
+    );
+    if (salvato == null || !mounted) return;
+    setState(() {
+      if (soloData(salvato.data) == _data) _extra = [..._extra, salvato];
+    });
+    _avvisa('Pasto extra salvato.');
+  }
+
   // ------------------------------------------------------------------ UI
 
   @override
@@ -357,6 +386,12 @@ class _OggiPageState extends State<OggiPage> {
                 ),
               ],
             ],
+            const SizedBox(height: 16),
+            _PastiExtra(
+              extra: _extra,
+              abilitato: modificabile,
+              onAggiungi: _pastoExtra,
+            ),
           ],
         ],
       ),
@@ -658,6 +693,58 @@ class _PulsanteStato extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         onSelected: abilitato ? (_) => onTap() : null,
       ),
+    );
+  }
+}
+
+/// Pasti extra del giorno e pulsante "+ Pasto extra" (RF_GD_6). Sono
+/// mostrati a parte, senza stato né punti: non cambiano l'aderenza.
+class _PastiExtra extends StatelessWidget {
+  const _PastiExtra({
+    required this.extra,
+    required this.abilitato,
+    required this.onAggiungi,
+  });
+
+  final List<PastoExtra> extra;
+  final bool abilitato;
+  final VoidCallback onAggiungi;
+
+  @override
+  Widget build(BuildContext context) {
+    final testo = Theme.of(context).textTheme;
+    final c = context.colori;
+    return Column(
+      key: const Key('pasti-extra'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (extra.isNotEmpty) ...[
+          Text('Pasti extra', style: testo.titleMedium),
+          const SizedBox(height: 4),
+          for (final e in extra)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Icon(Icons.add_circle_outline, color: c.testoSecondario),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(e.descrizione, style: testo.bodyMedium)),
+                ],
+              ),
+            ),
+          Text(
+            'Non contano nell\'aderenza.',
+            style: testo.bodySmall?.copyWith(color: c.testoSecondario),
+          ),
+          const SizedBox(height: 8),
+        ],
+        OutlinedButton.icon(
+          key: const Key('aggiungi-pasto-extra'),
+          onPressed: abilitato ? onAggiungi : null,
+          icon: const Icon(Icons.add),
+          label: const Text('Pasto extra'),
+        ),
+      ],
     );
   }
 }

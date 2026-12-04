@@ -61,7 +61,7 @@ erDiagram
 | `alternative` | Alternativa | RF_GP_6, RF_GD_2 | Sostituti ammessi per una voce |
 | `modelli_piano` | ModelloPiano | RF_GP_9 | Pasti salvati e piani modello (contenuto in JSON) |
 | `check_in` | CheckIn | RF_GD_1-3, RF_GD_7, UC_GD_1 | Quattro stati, etichetta rapida, nota |
-| `pasti_extra` | PastoExtra | RF_GD_6, UC_GD_2 | Separati dai check-in: **non** entrano nell'aderenza |
+| `pasti_extra` | PastoExtra | RF_GD_6, UC_GD_2 | Separati dai check-in: **non** entrano nell'aderenza; `tipo` di pasto facoltativo dalla migrazione 010 |
 | `commenti` | Commento | RF_GC_1, RF_GC_2 | Su un check-in, con data di lettura |
 | `misure_peso` | MisuraPeso | RF_GM_1, RF_GM_2 | Una misura per giorno |
 | `stati_aderenza` | StatoAderenza | RF_GAD_1 | Indice e colore per giorno, calcolati in fase 3 |

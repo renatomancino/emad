@@ -1,6 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/modelli/check_in.dart';
+import '../../domain/modelli/pasto_extra.dart';
+import '../../domain/modelli/piano_alimentare.dart' show TipoPasto;
 import '../../domain/regole/check_in.dart';
 import '../../domain/repository/check_in_repository.dart';
 import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
@@ -8,6 +10,8 @@ import 'pazienti_repository_supabase.dart' show traduciErrore;
 
 const _colonne =
     'id, pasto_id, data, stato, alternativa_id, etichetta, nota, aggiornato_il';
+
+const _colonneExtra = 'id, data, tipo, etichetta, nota, creato_il';
 
 /// "2026-12-04": formato delle colonne `date`.
 String dataDb(DateTime d) {
@@ -107,6 +111,54 @@ class CheckInRepositorySupabase extends CheckInRepository {
         notifyListeners();
         return daRiga(riga);
       });
+
+  @override
+  Future<List<PastoExtra>> extraDelGiorno(String pazienteId, DateTime data) =>
+      _chiama(() async {
+        final righe = await _db
+            .from('pasti_extra')
+            .select(_colonneExtra)
+            .eq('paziente_id', pazienteId)
+            .eq('data', dataDb(data))
+            .order('creato_il');
+        return [for (final r in righe) extraDaRiga(r)];
+      });
+
+  @override
+  Future<PastoExtra> registraExtra(String pazienteId, PastoExtra extra) =>
+      _chiama(() async {
+        final problema = validaPastoExtra(
+          etichetta: extra.etichetta,
+          nota: extra.nota,
+        );
+        if (problema != null) {
+          throw ErroreOperazione(problema, codice: 'non_valido');
+        }
+        // La colonna `tipo` arriva con la migrazione 010.
+        final riga = await _db
+            .from('pasti_extra')
+            .insert({
+              'paziente_id': pazienteId,
+              'data': dataDb(extra.data),
+              'tipo': extra.tipo?.valoreDb,
+              'etichetta': extra.etichetta,
+              'nota': extra.nota,
+            })
+            .select(_colonneExtra)
+            .single();
+        notifyListeners();
+        return extraDaRiga(riga);
+      });
+
+  /// Una riga di `pasti_extra` come [PastoExtra].
+  static PastoExtra extraDaRiga(Map<String, dynamic> r) => PastoExtra(
+    id: r['id'] as String,
+    data: DateTime.parse(r['data'] as String),
+    tipo: r['tipo'] == null ? null : TipoPasto.daDb(r['tipo'] as String),
+    etichetta: r['etichetta'] as String?,
+    nota: r['nota'] as String?,
+    creatoIl: DateTime.tryParse((r['creato_il'] as String?) ?? ''),
+  );
 
   /// Una riga di `check_in` come [CheckIn].
   static CheckIn daRiga(Map<String, dynamic> r) => CheckIn(

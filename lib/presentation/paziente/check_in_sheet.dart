@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/costanti/etichette_pasto.dart';
 import '../../core/tema/tema.dart';
 import '../../domain/modelli/piano_alimentare.dart';
 import '../../domain/regole/calcoli_piano.dart';
@@ -83,8 +84,9 @@ class SceltaNota {
   final String? nota;
 }
 
-/// "Fuori piano" (flusso 3.5): nota breve (RF_GD_7). Le etichette rapide le
-/// aggiunge la scheda "Pasto extra e fuori piano rapido".
+/// "Fuori piano" (flusso 3.5, RF_GD_7): un'etichetta rapida (Pizza,
+/// Ristorante…) **oppure** una nota breve; "Salva" si attiva con almeno una
+/// delle due. Etichetta + Salva = 3 tocchi in tutto, come chiede RNF_U_1.
 Future<SceltaNota?> scegliFuoriPiano(
   BuildContext context,
   PastoPiano pasto, {
@@ -95,9 +97,11 @@ Future<SceltaNota?> scegliFuoriPiano(
   isScrollControlled: true,
   builder: (_) => _FoglioNota(
     titolo: '${pasto.tipo.etichetta} fuori piano',
-    descrizione: 'Scrivi in breve che cosa hai mangiato.',
+    descrizione:
+        'Scegli un\'etichetta o scrivi in breve che cosa hai mangiato.',
     etichettaPulsante: 'Salva',
     notaObbligatoria: true,
+    conEtichette: true,
     iniziale: iniziale,
   ),
 );
@@ -125,6 +129,7 @@ class _FoglioNota extends StatefulWidget {
     required this.descrizione,
     required this.etichettaPulsante,
     required this.notaObbligatoria,
+    this.conEtichette = false,
     this.iniziale,
   });
 
@@ -132,8 +137,12 @@ class _FoglioNota extends StatefulWidget {
   final String descrizione;
   final String etichettaPulsante;
 
-  /// Con `true` il pulsante si attiva solo con una nota scritta.
+  /// Con `true` il pulsante si attiva solo con una nota scritta (o, con
+  /// [conEtichette], con un'etichetta scelta).
   final bool notaObbligatoria;
+
+  /// Mostra le etichette rapide di [EtichettePasto] sopra il campo nota.
+  final bool conEtichette;
   final SceltaNota? iniziale;
 
   @override
@@ -142,6 +151,9 @@ class _FoglioNota extends StatefulWidget {
 
 class _FoglioNotaState extends State<_FoglioNota> {
   late final _nota = TextEditingController(text: widget.iniziale?.nota ?? '');
+
+  /// Etichetta rapida scelta (un tocco la sceglie, un altro la toglie).
+  late String? _etichetta = widget.iniziale?.etichetta;
 
   @override
   void initState() {
@@ -157,7 +169,9 @@ class _FoglioNotaState extends State<_FoglioNota> {
   }
 
   bool get _valida =>
-      !widget.notaObbligatoria || pulisciNota(_nota.text) != null;
+      !widget.notaObbligatoria ||
+      pulisciNota(_nota.text) != null ||
+      _etichetta != null;
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +195,13 @@ class _FoglioNotaState extends State<_FoglioNota> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (widget.conEtichette) ...[
+                SceltaEtichetta(
+                  selezionata: _etichetta,
+                  onCambiata: (e) => setState(() => _etichetta = e),
+                ),
+                const SizedBox(height: 16),
+              ],
               TextField(
                 key: const Key('campo-nota'),
                 controller: _nota,
@@ -190,7 +211,7 @@ class _FoglioNotaState extends State<_FoglioNota> {
                 maxLines: 3,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  labelText: widget.notaObbligatoria
+                  labelText: widget.notaObbligatoria && !widget.conEtichette
                       ? 'Nota breve'
                       : 'Nota (facoltativa)',
                 ),
@@ -199,15 +220,50 @@ class _FoglioNotaState extends State<_FoglioNota> {
               PulsantePrimario(
                 etichetta: widget.etichettaPulsante,
                 onPressed: _valida
-                    ? () =>
-                          Navigator.of(context)
-                              .pop(SceltaNota(nota: pulisciNota(_nota.text)))
+                    ? () => Navigator.of(context).pop(
+                        SceltaNota(
+                          etichetta: _etichetta,
+                          nota: pulisciNota(_nota.text),
+                        ),
+                      )
                     : null,
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Etichette rapide a pillole (RF_GD_7), usate dal "Fuori piano" e dal pasto
+/// extra. Un tocco sceglie, un secondo tocco sulla stessa toglie la scelta.
+class SceltaEtichetta extends StatelessWidget {
+  const SceltaEtichetta({
+    super.key,
+    required this.selezionata,
+    required this.onCambiata,
+  });
+
+  final String? selezionata;
+  final ValueChanged<String?> onCambiata;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final e in EtichettePasto.tutte)
+          ChoiceChip(
+            key: Key('etichetta-$e'),
+            label: Text(e),
+            selected: selezionata == e,
+            // Area di tocco di almeno 48 dp (RNF_U_3).
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            onSelected: (si) => onCambiata(si ? e : null),
+          ),
+      ],
     );
   }
 }

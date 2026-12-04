@@ -1,4 +1,5 @@
 import '../../domain/modelli/check_in.dart';
+import '../../domain/modelli/pasto_extra.dart';
 import '../../domain/regole/check_in.dart';
 import '../../domain/repository/check_in_repository.dart';
 import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
@@ -37,6 +38,9 @@ class CheckInRepositoryFinto extends CheckInRepository {
   Duration ritardo = Duration.zero;
 
   int _contatore = 0;
+
+  /// Pasti extra, per paziente (dal più vecchio).
+  final Map<String, List<PastoExtra>> _extra = {};
 
   static String _chiave(String pazienteId, String pastoId, DateTime data) {
     final d = soloData(data);
@@ -107,6 +111,71 @@ class CheckInRepositoryFinto extends CheckInRepository {
     );
     _righe[k] = salvato;
     _pazienteDi[k] = pazienteId;
+    salvataggi++;
+    notifyListeners();
+    return salvato;
+  }
+
+  /// Pasti extra di un paziente (test e storico).
+  List<PastoExtra> extraDi(String pazienteId) => [...?_extra[pazienteId]];
+
+  /// Carica pasti extra di prova senza passare dalle regole.
+  void precaricaExtra(String pazienteId, Iterable<PastoExtra> righe) {
+    final lista = _extra[pazienteId] ??= [];
+    for (final e in righe) {
+      lista.add(
+        PastoExtra(
+          id: e.id ?? 'pe-${++_contatore}',
+          data: soloData(e.data),
+          tipo: e.tipo,
+          etichetta: e.etichetta,
+          nota: e.nota,
+          creatoIl: e.creatoIl ?? e.data,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<List<PastoExtra>> extraDelGiorno(
+    String pazienteId,
+    DateTime data,
+  ) async {
+    _controlla();
+    final giorno = soloData(data);
+    return [
+      for (final e in extraDi(pazienteId))
+        if (e.data == giorno) e,
+    ];
+  }
+
+  @override
+  Future<PastoExtra> registraExtra(String pazienteId, PastoExtra extra) async {
+    if (ritardo > Duration.zero) await Future<void>.delayed(ritardo);
+    _controlla();
+    // Con la rete instabile fallisce il primo pasto extra di ogni giorno.
+    final k = 'extra|$pazienteId|${soloData(extra.data)}';
+    if (instabile && _giaFallito.add(k)) throw _erroreRete;
+    if (!checkInModificabile(extra.data, adesso())) {
+      throw const ErroreOperazione(
+        'Un pasto extra si segnala solo per oggi o per ieri.',
+        codice: 'correzione_scaduta',
+      );
+    }
+    final problema = validaPastoExtra(
+      etichetta: extra.etichetta,
+      nota: extra.nota,
+    );
+    if (problema != null) throw ErroreOperazione(problema, codice: 'db');
+    final salvato = PastoExtra(
+      id: 'pe-${++_contatore}',
+      data: soloData(extra.data),
+      tipo: extra.tipo,
+      etichetta: extra.etichetta,
+      nota: extra.nota,
+      creatoIl: adesso(),
+    );
+    (_extra[pazienteId] ??= []).add(salvato);
     salvataggi++;
     notifyListeners();
     return salvato;
