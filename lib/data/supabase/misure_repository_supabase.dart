@@ -14,9 +14,13 @@ const _colonne = 'id, data, valore_kg, inserita_da';
 /// misura e solo su `valore_kg`: una sostituzione che la RLS blocca non
 /// aggiorna righe e diventa l'errore `peso_altrui`.
 class MisureRepositorySupabase extends MisureRepository {
-  MisureRepositorySupabase(this._db);
+  MisureRepositorySupabase(this._db, {String? Function()? idUtente})
+    : _idUtente = idUtente ?? (() => _db.auth.currentUser?.id);
 
   final SupabaseClient _db;
+
+  /// Utente collegato (chi inserisce la misura); i test lo passano.
+  final String? Function() _idUtente;
 
   Future<T> _chiama<T>(Future<T> Function() f) async {
     try {
@@ -44,7 +48,7 @@ class MisureRepositorySupabase extends MisureRepository {
     required double valoreKg,
     bool sostituisci = false,
   }) => _chiama(() async {
-    final utente = _db.auth.currentUser?.id;
+    final utente = _idUtente();
     if (utente == null) {
       throw const ErroreOperazione('Sessione scaduta: accedi di nuovo.');
     }

@@ -48,7 +48,7 @@ Le migrazioni sono in `supabase/migrations/` e vanno eseguite **in ordine**:
 | `005_elimina_account.sql` | `elimina_account()`: cancella i dati clinici e l'account (art. 17 GDPR) | Profilo ed eliminazione account |
 | `008_salva_piano.sql` | `salva_piano()`: salva e assegna il piano come **nuova versione** in una sola transazione (tutto o niente), con controlli sulla struttura e kcal/macro ricalcolati dal database; errori CN020…CN024 | Editor del piano |
 | `009_codice_barre_personalizzati.sql` | Codice a barre unico tra gli alimenti di Open Food Facts e, tra i personalizzati, unico **per nutrizionista** (prima era unico in tutta la tabella); indice per la ricerca per codice | Scansione barcode |
-| `010_pasti_extra_tipo.sql` | Colonna facoltativa `tipo` (colazione…cena) in `pasti_extra`: il pasto extra si registra con tipo, etichetta rapida e nota. **Non ancora applicata** al progetto del gruppo; test in `supabase/tests/pasti_extra.sql` (attesi 7 OK) | Pasto extra e fuori piano rapido |
+| `010_pasti_extra_tipo.sql` | Colonna facoltativa `tipo` (colazione…cena) in `pasti_extra`: il pasto extra si registra con tipo, etichetta rapida e nota. **Non ancora applicata** al progetto del gruppo: senza, Oggi, Storico e Andamento non si caricano; test in `supabase/tests/pasti_extra.sql` (attesi 7 OK) | Pasto extra e fuori piano rapido |
 
 Due modi:
 

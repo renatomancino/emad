@@ -352,7 +352,7 @@ Scheda Trello: *[MC] Pasto extra e fuori piano rapido* (UC_GD_2, RF_GD_6, RF_GD_
 
 ### D46 · Tipo di pasto nel pasto extra (migrazione 010)
 
-La scheda vuole il pasto extra con tipo di pasto, etichetta rapida e nota; `pasti_extra` (001) non aveva il tipo. La migrazione `010_pasti_extra_tipo.sql` aggiunge la colonna **facoltativa** `tipo` (enum `tipo_pasto`); nessuna policy nuova. **Da applicare** sul Supabase del gruppo prima della prova con il database, poi `supabase/tests/pasti_extra.sql` (7 OK). Finché non è applicata, l'app con Supabase non riesce a salvare un pasto extra.
+La scheda vuole il pasto extra con tipo di pasto, etichetta rapida e nota; `pasti_extra` (001) non aveva il tipo. La migrazione `010_pasti_extra_tipo.sql` aggiunge la colonna **facoltativa** `tipo` (enum `tipo_pasto`); nessuna policy nuova. **Da applicare** sul Supabase del gruppo prima della prova con il database, poi `supabase/tests/pasti_extra.sql` (7 OK). **Finché non è applicata, con Supabase le sezioni Oggi, Storico e Andamento non si caricano** (l'app legge la colonna `tipo` di `pasti_extra` e PostgREST rifiuta una colonna che non esiste): va applicata insieme al merge di queste schede, o prima.
 
 ### D47 · Etichette, tocchi e salvataggio
 
