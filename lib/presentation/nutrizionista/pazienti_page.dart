@@ -158,126 +158,6 @@ class _PazientiPageState extends State<PazientiPage> {
     if (mounted) context.go(Rotte.nutInvito);
   }
 
-  Future<void> _confermaArchiviazione(PazienteElenco p) async {
-    final free = _abbonamento?.piano == PianoAbbonamento.free;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Archiviare ${p.nome}?'),
-        content: Text(
-          'Il paziente non viene eliminato: lo storico resta consultabile e '
-          'puoi riattivarlo in seguito. Le visite future vengono annullate.\n\n'
-          '${free ? 'Nel piano Free l\'archiviazione non libera il posto.' : 'Nel tuo piano l\'archiviazione libera un posto.'}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Archivia'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) {
-      await _esegui(
-        () => widget.dip.pazienti.archivia(p.id),
-        '${p.nome} archiviato.',
-      );
-    }
-  }
-
-  void _azioniPaziente(PazienteElenco p) {
-    final router = GoRouter.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(p.nome, style: Theme.of(context).textTheme.titleLarge),
-              Text(p.stato.etichetta),
-              const SizedBox(height: 16),
-              if (p.stato == StatoPaziente.attivo) ...[
-                FilledButton.icon(
-                  icon: const Icon(Icons.track_changes_outlined),
-                  label: const Text('Obiettivi nutrizionali'),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    router.push(Rotte.nutObiettivi(p.id), extra: p.nome);
-                  },
-                ),
-                const SizedBox(height: 8),
-                FilledButton.tonalIcon(
-                  icon: const Icon(Icons.restaurant_menu),
-                  label: const Text('Piano alimentare'),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    router.push(Rotte.nutPiano(p.id), extra: p.nome);
-                  },
-                ),
-                const SizedBox(height: 8),
-                // Andamento: grafici e peso registrato durante la visita
-                // (UC_GM_1, RF_GM_1); il dettaglio completo è della scheda
-                // del dettaglio paziente.
-                FilledButton.tonalIcon(
-                  key: const Key('apri-andamento'),
-                  icon: const Icon(Icons.show_chart),
-                  label: const Text('Andamento e peso'),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    router.push(Rotte.nutAndamento(p.id), extra: p.nome);
-                  },
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (p.stato == StatoPaziente.attivo)
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.archive_outlined),
-                  label: const Text('Archivia'),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    _confermaArchiviazione(p);
-                  },
-                ),
-              if (p.stato == StatoPaziente.archiviato &&
-                  !p.archiviatoDalPaziente)
-                FilledButton.icon(
-                  icon: const Icon(Icons.unarchive_outlined),
-                  label: const Text('Riattiva'),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    _esegui(
-                      () => widget.dip.pazienti.riattiva(p.id),
-                      '${p.nome} di nuovo attivo.',
-                    );
-                  },
-                ),
-              if (p.archiviatoDalPaziente)
-                const Text(
-                  'Il paziente ha interrotto il collegamento: per seguirlo di '
-                  'nuovo serve un nuovo invito.',
-                ),
-              const SizedBox(height: 8),
-              Text(
-                'Il dettaglio con i check-in arriva con la scheda del dettaglio paziente. '
-                'Un paziente collegato non si elimina mai.',
-                style: TextStyle(color: context.colori.testoSecondario),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _revoca(Invito i) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -417,7 +297,10 @@ class _PazientiPageState extends State<PazientiPage> {
               _RigaPaziente(
                 riga: r,
                 oggi: adesso,
-                onTap: () => _azioniPaziente(r.paziente),
+                // Dettaglio con check-in, andamento, commenti, piano, visite e
+                // azioni rapide (UC_GAD_2).
+                onTap: () =>
+                    context.push(Rotte.nutDettaglio(r.id), extra: r.nome),
               ),
               const SizedBox(height: 8),
             ],

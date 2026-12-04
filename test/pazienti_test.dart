@@ -135,6 +135,9 @@ void main() {
 
     await tester.tap(find.text('Marco'));
     await tester.pumpAndSettle();
+    // Dettaglio paziente: Archivia è nel menu azioni (UC_GAD_2).
+    await tester.tap(find.byKey(const Key('menu-azioni')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Archivia'));
     await tester.pumpAndSettle();
     expect(find.textContaining('non viene eliminato'), findsOneWidget);

@@ -27,6 +27,10 @@ abstract final class Rotte {
   static const nutPazienti = '/nutrizionista/pazienti';
   static const nutInvito = '/nutrizionista/pazienti/invito';
 
+  /// Dettaglio di un paziente (UC_GAD_2, NP_2_NUT).
+  static String nutDettaglio(String pazienteId) =>
+      '/nutrizionista/pazienti/$pazienteId';
+
   /// Obiettivi nutrizionali di un paziente (UC_GP_6).
   static String nutObiettivi(String pazienteId) =>
       '/nutrizionista/pazienti/$pazienteId/obiettivi';

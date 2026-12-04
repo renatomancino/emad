@@ -67,7 +67,16 @@ class AndamentoPage extends StatefulWidget {
     this.pazienteId,
     this.nomePaziente,
     this.adesso = DateTime.now,
+    this.incorporata = false,
+    this.solaLettura = false,
   });
+
+  /// Senza Scaffold né barra: scheda Andamento del dettaglio paziente
+  /// (UC_GAD_2), con gli stessi grafici.
+  final bool incorporata;
+
+  /// Paziente archiviato: niente "Registra peso" (solo consultazione).
+  final bool solaLettura;
 
   final Dipendenze dip;
 
@@ -196,6 +205,7 @@ class _AndamentoPageState extends State<AndamentoPage> {
   @override
   Widget build(BuildContext context) {
     final nome = widget.nomePaziente;
+    if (widget.incorporata) return _corpo();
     return Scaffold(
       appBar: widget.perNutrizionista
           ? AppBar(
@@ -281,13 +291,15 @@ class _AndamentoPageState extends State<AndamentoPage> {
             giorniDati: giorniDati,
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            key: const Key('registra-peso'),
-            onPressed: _pazienteId == null ? null : _registraPeso,
-            icon: const Icon(Icons.monitor_weight_outlined),
-            label: const Text('Registra peso'),
-          ),
-          const SizedBox(height: 16),
+          if (!widget.solaLettura) ...[
+            FilledButton.icon(
+              key: const Key('registra-peso'),
+              onPressed: _pazienteId == null ? null : _registraPeso,
+              icon: const Icon(Icons.monitor_weight_outlined),
+              label: const Text('Registra peso'),
+            ),
+            const SizedBox(height: 16),
+          ],
           SelettorePillole<PeriodoGrafico>(
             opzioni: [
               for (final p in PeriodoGrafico.values)
