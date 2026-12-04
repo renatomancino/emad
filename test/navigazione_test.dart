@@ -38,7 +38,11 @@ void main() {
         reason: 'voce della barra: $sezione',
       );
     }
-    expect(find.text('Pasti di oggi e check-in'), findsOneWidget);
+    // Oggi senza piano: lo stato vuoto del check-in (UC_GD_1).
+    expect(
+      find.text('Il tuo nutrizionista sta preparando il piano'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Dieta'));
     await tester.pumpAndSettle();

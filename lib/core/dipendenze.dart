@@ -1,5 +1,6 @@
 import '../domain/repository/alimenti_repository.dart';
 import '../domain/repository/auth_repository.dart';
+import '../domain/repository/check_in_repository.dart';
 import '../data/dispositivo/file_csv_dispositivo.dart';
 import '../domain/repository/collegamento_repository.dart';
 import '../domain/repository/file_csv.dart';
@@ -22,6 +23,7 @@ class Dipendenze {
     required this.obiettivi,
     required this.piani,
     required this.modelli,
+    required this.checkIn,
     this.fileCsv = const FileCsvDispositivo(),
   });
 
@@ -34,6 +36,9 @@ class Dipendenze {
   final ObiettiviRepository obiettivi;
   final PianiRepository piani;
   final ModelliRepository modelli;
+
+  /// Check-in dei pasti del paziente (UC_GD_1).
+  final CheckInRepository checkIn;
 
   /// Scelta e salvataggio dei file CSV (RF_GP_10, RF_GP_11); i test ne
   /// passano uno finto.

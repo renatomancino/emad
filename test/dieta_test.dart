@@ -405,6 +405,7 @@ void main() {
         obiettivi: d.obiettivi,
         piani: silenziosi,
         modelli: d.modelli,
+        checkIn: d.checkIn,
       );
       await tester.pumpWidget(
         MaterialApp(

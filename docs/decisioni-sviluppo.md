@@ -323,3 +323,25 @@ Schede Trello: *Editor del piano*, *Alternative, giorno tipo con copia, pasti sa
 ### D41 · Un pasto salvato prende il posto del pasto vuoto dello stesso tipo
 
 Dopo "Crea piano" ogni giorno ha già i pasti scelti, vuoti. Inserire una colazione salvata ("Da pasto salvato") aggiungeva una **seconda** colazione e lasciava quella vuota, che poi bloccava il salvataggio ("pasto senza alimenti") finché non la si eliminava a mano. Ora `PianoAlimentare.inserisciPasto` sostituisce il pasto **vuoto** dello stesso tipo; se quel pasto ha già alimenti non si tocca e se ne aggiunge un altro, come con "Aggiungi pasto" (due spuntini restano possibili, RF_GP_1).
+
+## Check-in del pasto a quattro stati (FASE 3, 04/12/2026)
+
+Scheda Trello: *[MC] Check-in del pasto a quattro stati (sezione Oggi)* (UC_GD_1, SC_GD_1–SC_GD_3, SD_1, RF_GD_1–RF_GD_4, RNF_U_1, RNF_A_1). Da confermare con Mario e Renato.
+
+### D42 · "Saltato" chiede conferma, come nel RAD
+
+La scheda dice "Seguito/Saltato = 1 tap", UC_GD_1 (passo 3.7) dice "tocca Saltato e conferma" con nota facoltativa (3.8). Si segue il **RAD**: Saltato apre un foglio con la nota facoltativa e "Conferma". Sono 2 tocchi, dentro i 3 di RNF_U_1. Seguito resta a 1 tocco, Alternativa a 2 (si sceglie tra le sole alternative del piano), Fuori piano a 2–3.
+
+### D43 · Ieri e Oggi nella stessa sezione
+
+Per correggere "entro il giorno successivo" (RF_GD_3) il paziente deve vedere i pasti di ieri: in cima alla sezione Oggi c'è la scelta **Ieri / Oggi**. La finestra è la costante `giorniCorrezioneCheckIn = 1` in `lib/domain/regole/check_in.dart` [DA CONFERMARE], uguale a `public.giorni_correzione_checkin()` delle policy (migrazione 002). Limite noto: i pasti di ieri si leggono dalla versione **corrente** del piano; se oggi il nutrizionista ha salvato una nuova versione, ieri mostra i pasti nuovi (i check-in già fatti restano legati ai pasti della versione vecchia).
+
+### D44 · Registrato solo dopo la conferma del server
+
+`CheckInRepository.registra` restituisce la riga salvata o lancia `ErroreOperazione`; la sezione mostra il pasto come segnato solo dopo la risposta. Se l'invio fallisce la scelta resta sul pasto ("Hai scelto «Seguito»") con **Riprova**; durante l'invio i pulsanti del pasto sono disattivati (niente doppio invio). Su Supabase niente upsert di PostgREST: la UPDATE è concessa solo su `stato, alternativa_id, etichetta, nota`, quindi si fa INSERT e, sul vincolo unico (23505), UPDATE di quelle quattro colonne; una UPDATE che la RLS blocca non restituisce righe e vale "correzione oltre il termine" (UC_GD_1, 3.11).
+
+### D45 · Indice di aderenza in un punto solo (provvisorio)
+
+`aderenzaGiorno` e `mediaAderenza` in `lib/domain/regole/aderenza.dart`: media dei punti dei pasti previsti, non segnato = 0, pasti extra mai inclusi. I punti stanno nell'enum `StatoCheckIn`. È l'interfaccia provvisoria (TODO per la scheda di Renato "Calcolo aderenza, semaforo e dashboard"): il semaforo non è implementato qui.
+
+**Da segnalare a Renato:** le policy dei check-in usano `current_date` del server (UTC). Tra mezzanotte e l'una (ora italiana; le due con l'ora legale) un check-in di "oggi" ha una data successiva a `current_date` e viene rifiutato. Non si è toccata la migrazione 002.

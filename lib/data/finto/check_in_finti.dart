@@ -1,0 +1,73 @@
+import '../../domain/modelli/check_in.dart';
+import '../../domain/regole/check_in.dart';
+import 'dieta_finta.dart';
+import 'dipendenze_finte.dart';
+
+/// Check-in fittizi del paziente simulato per provare l'app senza Supabase
+/// (`CENATO_RUOLO_FINTO=paziente`). Date **relative a oggi**: 35 giorni
+/// passati con stati vari, ieri solo colazione e spuntino (per provare la
+/// correzione), oggi niente. Nessun dato reale.
+///
+/// Come `DietaFinta`, li carica solo `main.dart`: i test partono vuoti.
+abstract final class CheckInFinti {
+  /// Giorni passati con check-in.
+  static const giorni = 35;
+
+  /// Sequenza fissa di stati (niente casualità: la prova è ripetibile).
+  /// Soprattutto pasti seguiti, qualche alternativa, fuori piano e saltato.
+  static const _sequenza = [
+    StatoCheckIn.seguito,
+    StatoCheckIn.seguito,
+    StatoCheckIn.alternativa,
+    StatoCheckIn.seguito,
+    StatoCheckIn.fuoriPiano,
+    StatoCheckIn.seguito,
+    StatoCheckIn.seguito,
+    StatoCheckIn.saltato,
+    StatoCheckIn.seguito,
+    StatoCheckIn.seguito,
+    StatoCheckIn.seguito,
+  ];
+
+  static Future<void> carica(DipendenzeFinte finte, {DateTime? oggi}) async {
+    final piano = await finte.piani.corrente(DietaFinta.pazienteId);
+    if (piano == null) return;
+    final giorno0 = soloData(oggi ?? DateTime.now());
+    final righe = <CheckIn>[];
+    var n = 0;
+    for (var d = giorni; d >= 1; d--) {
+      final data = giorno0.subtract(Duration(days: d));
+      final pasti = piano.giorno(data.weekday)?.pasti ?? const [];
+      for (var i = 0; i < pasti.length; i++) {
+        final pasto = pasti[i];
+        // Ieri: solo i primi due pasti, gli altri restano da segnare.
+        if (d == 1 && i >= 2) continue;
+        // Ogni tanto un pasto non segnato (vale 0).
+        if (d > 1 && (d * 7 + i) % 13 == 0) continue;
+        var stato = _sequenza[(n++) % _sequenza.length];
+        final alternative = [
+          for (final v in pasto.voci)
+            for (final a in v.alternative)
+              if (a.id != null) a.id!,
+        ];
+        // Un pasto senza alternative non può essere "Alternativa".
+        if (stato == StatoCheckIn.alternativa && alternative.isEmpty) {
+          stato = StatoCheckIn.seguito;
+        }
+        righe.add(
+          CheckIn(
+            pastoId: pasto.chiave,
+            data: data,
+            stato: stato,
+            alternativaId: stato == StatoCheckIn.alternativa
+                ? alternative.first
+                : null,
+            etichetta: stato == StatoCheckIn.fuoriPiano ? 'Pizza' : null,
+            nota: stato == StatoCheckIn.saltato ? 'Riunione al lavoro' : null,
+          ),
+        );
+      }
+    }
+    finte.checkIn.precarica(DietaFinta.pazienteId, righe);
+  }
+}
