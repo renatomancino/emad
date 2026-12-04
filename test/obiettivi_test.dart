@@ -271,7 +271,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(paziente));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Obiettivi nutrizionali'));
+      // Dal dettaglio paziente, azione rapida (UC_GAD_2).
+      await tester.ensureVisible(find.byKey(const Key('azione-obiettivi')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('azione-obiettivi')));
       await tester.pumpAndSettle();
     }
 
@@ -305,9 +308,10 @@ void main() {
       await tester.tap(find.text('Salva obiettivi'));
       await tester.pumpAndSettle();
 
-      // Conferma e ritorno all'elenco
+      // Conferma e ritorno al dettaglio paziente
       expect(find.text('Obiettivi di Marco salvati.'), findsOneWidget);
-      expect(find.text('Obiettivi nutrizionali'), findsNothing);
+      expect(find.text('Salva obiettivi'), findsNothing);
+      expect(find.byKey(const Key('scheda-checkIn')), findsOneWidget);
       final salvato = (await dip.obiettivi.corrente('p1'))!;
       expect(
         [

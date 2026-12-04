@@ -21,6 +21,13 @@ abstract final class TestiStorico {
   static const vuotoMessaggio =
       'Inizia dai pasti di oggi: segnali nella sezione Oggi e qui troverai '
       'come sono andati i giorni passati.';
+  static const vuotoNutrizionista =
+      'Il paziente non ha ancora segnato nessun pasto. Se non l\'hai già '
+      'fatto, imposta gli obiettivi e il piano.';
+
+  /// Paziente archiviato: niente inviti a piano e obiettivi.
+  static const vuotoArchiviato =
+      'Il paziente non ha segnato nessun pasto prima dell\'archiviazione.';
   static const fine = 'Inizio dello storico';
   static const caricamentoFallito =
       'Non sono riuscito a caricare altri giorni.';
@@ -35,11 +42,39 @@ abstract final class TestiStorico {
 /// del fuori piano, commenti del nutrizionista in evidenza, pasti extra a
 /// parte e senza punteggio. Si carica a pagine di 14 giorni scorrendo verso
 /// il basso. **Sola lettura**: la correzione resta nella sezione Oggi.
+///
+/// Con [pazienteId] è la sezione Check-in del **dettaglio paziente** del
+/// nutrizionista (UC_GAD_2, RF_GAD_3): stessa lista, incorporata in una
+/// scheda ([incorporata]); il tocco su un check-in chiama [onVoce] (commento,
+/// UC_GC_1).
 class StoricoPage extends StatefulWidget {
-  const StoricoPage({super.key, required this.dip, this.adesso = DateTime.now});
+  const StoricoPage({
+    super.key,
+    required this.dip,
+    this.adesso = DateTime.now,
+    this.pazienteId,
+    this.incorporata = false,
+    this.onVoce,
+    this.solaLettura = false,
+  });
 
   final Dipendenze dip;
   final DateTime Function() adesso;
+
+  /// `null` = il paziente collegato.
+  final String? pazienteId;
+
+  /// Senza Scaffold né barra: dentro il dettaglio paziente.
+  final bool incorporata;
+
+  /// Tocco su un check-in (solo per il nutrizionista).
+  final void Function(VoceStorico voce)? onVoce;
+
+  /// Paziente archiviato (dettaglio del nutrizionista): stato vuoto senza
+  /// inviti a modificare piano e obiettivi.
+  final bool solaLettura;
+
+  bool get perNutrizionista => pazienteId != null;
 
   @override
   State<StoricoPage> createState() => _StoricoPageState();
@@ -63,6 +98,7 @@ class _StoricoPageState extends State<StoricoPage> {
   @override
   void initState() {
     super.initState();
+    _pazienteId = widget.pazienteId;
     _scorrimento.addListener(_seServeCaricaAltro);
     _ricomincia();
   }
@@ -176,6 +212,7 @@ class _StoricoPageState extends State<StoricoPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.incorporata) return _corpo();
     return Scaffold(
       appBar: AppBar(title: const Text(TestiStorico.titolo)),
       body: _corpo(),
@@ -216,7 +253,11 @@ class _StoricoPageState extends State<StoricoPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  TestiStorico.vuotoMessaggio,
+                  widget.solaLettura
+                      ? TestiStorico.vuotoArchiviato
+                      : widget.perNutrizionista
+                      ? TestiStorico.vuotoNutrizionista
+                      : TestiStorico.vuotoMessaggio,
                   textAlign: TextAlign.center,
                   style: testo.bodyLarge?.copyWith(color: c.testoSecondario),
                 ),
@@ -236,6 +277,8 @@ class _StoricoPageState extends State<StoricoPage> {
                     child: _CardGiorno(
                       giorno: _giorni[i],
                       anno: _giorni[i].data.year != widget.adesso().year,
+                      perNutrizionista: widget.perNutrizionista,
+                      onVoce: widget.onVoce,
                     ),
                   );
                 }
@@ -268,9 +311,16 @@ class _StoricoPageState extends State<StoricoPage> {
 
 /// Un giorno dello storico.
 class _CardGiorno extends StatelessWidget {
-  const _CardGiorno({required this.giorno, required this.anno});
+  const _CardGiorno({
+    required this.giorno,
+    required this.anno,
+    this.perNutrizionista = false,
+    this.onVoce,
+  });
 
   final GiornoStorico giorno;
+  final bool perNutrizionista;
+  final void Function(VoceStorico voce)? onVoce;
 
   /// Mostra l'anno (giorni di un anno diverso da quello in corso).
   final bool anno;
@@ -310,7 +360,12 @@ class _CardGiorno extends StatelessWidget {
                 '$segnati di $previsti pasti segnati',
                 style: testo.bodySmall?.copyWith(color: c.testoSecondario),
               ),
-            for (final v in giorno.voci) _RigaVoce(voce: v),
+            for (final v in giorno.voci)
+              _RigaVoce(
+                voce: v,
+                perNutrizionista: perNutrizionista,
+                onTap: onVoce == null ? null : () => onVoce!(v),
+              ),
             if (giorno.extra.isNotEmpty) ...[
               const SizedBox(height: 8),
               for (final e in giorno.extra)
@@ -348,9 +403,15 @@ class _CardGiorno extends StatelessWidget {
 
 /// Un check-in: pasto, stato, dettagli e commenti del nutrizionista.
 class _RigaVoce extends StatelessWidget {
-  const _RigaVoce({required this.voce});
+  const _RigaVoce({
+    required this.voce,
+    this.perNutrizionista = false,
+    this.onTap,
+  });
 
   final VoceStorico voce;
+  final bool perNutrizionista;
+  final VoidCallback? onTap;
 
   String? get _dettaglio {
     final c = voce.checkIn;
@@ -369,7 +430,7 @@ class _RigaVoce extends StatelessWidget {
     final testo = Theme.of(context).textTheme;
     final c = context.colori;
     final dettaglio = _dettaglio;
-    return Padding(
+    final riga = Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -413,7 +474,9 @@ class _RigaVoce extends StatelessWidget {
                       TextSpan(
                         children: [
                           TextSpan(
-                            text: 'Il tuo nutrizionista: ',
+                            text: perNutrizionista
+                                ? 'Tu, ${FormatoData.compatta(m.creatoIl)}: '
+                                : 'Il tuo nutrizionista: ',
                             style: testo.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
@@ -428,6 +491,13 @@ class _RigaVoce extends StatelessWidget {
             ),
         ],
       ),
+    );
+    if (onTap == null) return riga;
+    return InkWell(
+      key: Key('voce-${voce.checkIn.id}'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: riga,
     );
   }
 }

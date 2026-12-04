@@ -12,8 +12,10 @@ class CaricamentoView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Scorrevole come gli altri stati: dentro una scheda molto bassa (testo
+    // grande, schermo piccolo) non va in overflow.
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,

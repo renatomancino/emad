@@ -413,3 +413,18 @@ La scheda chiedeva `lib/domain/aderenza.dart`; la funzione provvisoria di D45 st
 Prova (Postgres 16 locale con tutte le migrazioni e il seed): `supabase/tests/dashboard.sql`, 7 righe OK, 30 pazienti con piano e 10 giorni di check-in in **circa 95 ms** di esecuzione. Con il seed la funzione dà Marco verde, Sara gialla (0,71), Paolo rosso (0,13) come il controllo del seed. **Da applicare** sul Supabase del gruppo prima della prova con il database.
 
 Ordine: rossi, gialli, nessun dato, verdi (poi per nome). Nella demo con dati finti (`CENATO_RUOLO_FINTO=nutrizionista`) ci sono Marco verde, Sara gialla, Paolo rosso, Chiara senza dati e Luca archiviato (`lib/data/finto/dashboard_finta.dart`).
+
+## Dettaglio paziente (FASE 3, 04/12/2026)
+
+Scheda Trello: *[RM] Dettaglio paziente (nutrizionista)* (UC_GAD_2, SC_GAD_1, SD_3, RF_GAD_3, RF_GV_3, NP_2_NUT). Da confermare con Renato.
+
+### D53 · Dalla dashboard si apre il dettaglio, le azioni stanno lì
+
+- Il tocco su un paziente della dashboard apre `/nutrizionista/pazienti/:id` (prima apriva un foglio di azioni). Intestazione con stato, semaforo (spiegazione al tocco), ultimo check-in, prossima e ultima visita: è la stessa riga di `dashboard_pazienti` chiesta per **un** paziente, quindi stesso calcolo della dashboard.
+- **Azioni rapide** (chip brevi che vanno a capo, così a 320 dp con testo al 200% nessuna esce dallo schermo): Commenta, Piano, Obiettivi, Peso (alla visita), Visita. **Archivia / Riattiva** sono nel menu in alto (⋮); dopo l'operazione si torna all'elenco. Nessuna voce di eliminazione.
+- **Schede** Check-in, Andamento, Commenti, Piano, Visite: ognuna carica i propri dati solo quando si apre (una richiesta per sezione). Check-in e Andamento **riusano** lo Storico e la sezione Andamento di Mario (stessi widget e grafici, parametri `pazienteId` e `incorporata`), senza duplicarli.
+- **Visite**: prossima e ultima visita dalla riga della dashboard; "Fissa visita" porta al Calendario (aggancio, l'agenda è della fase 4) ed è disattivato se c'è già una visita futura (una sola alla volta, regola 7).
+- **Archiviato**: niente azioni rapide, niente "Registra peso", "Modifica piano" e "Fissa visita"; resta solo Riattiva (se non si è scollegato da solo il paziente). Lo storico si consulta.
+- **Paziente appena collegato**: semaforo "Nessun dato", Check-in con il messaggio "imposta gli obiettivi e il piano", Piano con "Crea il piano".
+- Un id che non è tra i pazienti del nutrizionista dà "Paziente non trovato": la funzione filtra sul nutrizionista e le RLS non restituiscono nulla.
+- `CaricamentoView` ora scorre come gli altri stati: dentro una scheda bassa non va in overflow.

@@ -25,6 +25,14 @@ import '../nutrizionista/alimenti/ricerca_alimento.dart' show formattaValore;
 abstract final class TestiAndamento {
   static const sottotitolo = 'Peso, aderenza e commenti';
   static const senzaPeso = 'Nessun peso registrato. Tocca "Registra peso".';
+
+  /// In sola lettura (paziente archiviato) il pulsante non c'è.
+  static const senzaPesoSolaLettura = 'Nessun peso registrato.';
+
+  /// Nessun check-in in assoluto: niente "0%", che sembrerebbe un dato.
+  static const senzaCheckIn =
+      'Ancora nessun check-in: l\'aderenza comparirà '
+      'con i primi pasti segnati.';
   static const pochiGiorni =
       'Servono almeno 7 giorni di check-in per confrontare le settimane.';
   static const senzaCommenti = 'Nessun commento del nutrizionista per ora.';
@@ -67,7 +75,16 @@ class AndamentoPage extends StatefulWidget {
     this.pazienteId,
     this.nomePaziente,
     this.adesso = DateTime.now,
+    this.incorporata = false,
+    this.solaLettura = false,
   });
+
+  /// Senza Scaffold né barra: scheda Andamento del dettaglio paziente
+  /// (UC_GAD_2), con gli stessi grafici.
+  final bool incorporata;
+
+  /// Paziente archiviato: niente "Registra peso" (solo consultazione).
+  final bool solaLettura;
 
   final Dipendenze dip;
 
@@ -196,6 +213,7 @@ class _AndamentoPageState extends State<AndamentoPage> {
   @override
   Widget build(BuildContext context) {
     final nome = widget.nomePaziente;
+    if (widget.incorporata) return _corpo();
     return Scaffold(
       appBar: widget.perNutrizionista
           ? AppBar(
@@ -279,15 +297,18 @@ class _AndamentoPageState extends State<AndamentoPage> {
             variazione: variazionePeso(dati.pesi),
             confronto: confronto,
             giorniDati: giorniDati,
+            solaLettura: widget.solaLettura,
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            key: const Key('registra-peso'),
-            onPressed: _pazienteId == null ? null : _registraPeso,
-            icon: const Icon(Icons.monitor_weight_outlined),
-            label: const Text('Registra peso'),
-          ),
-          const SizedBox(height: 16),
+          if (!widget.solaLettura) ...[
+            FilledButton.icon(
+              key: const Key('registra-peso'),
+              onPressed: _pazienteId == null ? null : _registraPeso,
+              icon: const Icon(Icons.monitor_weight_outlined),
+              label: const Text('Registra peso'),
+            ),
+            const SizedBox(height: 16),
+          ],
           SelettorePillole<PeriodoGrafico>(
             opzioni: [
               for (final p in PeriodoGrafico.values)
@@ -355,11 +376,15 @@ class _Riepilogo extends StatelessWidget {
     required this.variazione,
     required this.confronto,
     required this.giorniDati,
+    this.solaLettura = false,
   });
 
   final VariazionePeso? variazione;
   final ConfrontoAderenza confronto;
   final int giorniDati;
+
+  /// Senza "Registra peso": il testo non lo nomina.
+  final bool solaLettura;
 
   @override
   Widget build(BuildContext context) {
@@ -386,7 +411,9 @@ class _Riepilogo extends StatelessWidget {
             Text('Peso attuale', style: testo.labelLarge),
             if (v == null)
               Text(
-                TestiAndamento.senzaPeso,
+                solaLettura
+                    ? TestiAndamento.senzaPesoSolaLettura
+                    : TestiAndamento.senzaPeso,
                 style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
               )
             else ...[
@@ -409,7 +436,15 @@ class _Riepilogo extends StatelessWidget {
             ],
             const Divider(height: 24),
             Text('Aderenza dell\'ultima settimana', style: testo.labelLarge),
-            if (ultima == null)
+            if (giorniDati == 0)
+              // Nessun check-in mai: lo 0% calcolato sui giorni del piano
+              // confonderebbe (la dashboard qui dice "Nessun dato").
+              Text(
+                TestiAndamento.senzaCheckIn,
+                key: const Key('aderenza-senza-check-in'),
+                style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
+              )
+            else if (ultima == null)
               Text(
                 TestiAndamento.pochiGiorni,
                 style: testo.bodyMedium?.copyWith(color: c.testoSecondario),

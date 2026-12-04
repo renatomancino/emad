@@ -617,7 +617,10 @@ void main() {
     ]) async {
       await tester.tap(find.text(nome));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Piano alimentare'));
+      // Dal dettaglio paziente, azione rapida (UC_GAD_2).
+      await tester.ensureVisible(find.byKey(const Key('azione-piano')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('azione-piano')));
       await tester.pumpAndSettle();
     }
 
@@ -722,10 +725,8 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(
-          find.text('Piano alimentare'),
-          findsNothing,
-        ); // tornati all'elenco
+        // tornati al dettaglio paziente
+        expect(find.byKey(const Key('scheda-checkIn')), findsOneWidget);
         final v1 = (await dip.piani.corrente('p1'))!;
         expect(v1.versione, 1);
         expect(v1.giorni.single.giornoSettimana, 1);
@@ -906,7 +907,7 @@ void main() {
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
         expect(find.text('Uscire senza salvare?'), findsNothing);
-        expect(find.text('Piano alimentare'), findsNothing);
+        expect(find.byKey(const Key('scheda-checkIn')), findsOneWidget);
 
         // con una modifica → avviso; Annulla resta, Esci perde le modifiche
         await apriEditor(tester);
@@ -966,8 +967,11 @@ void main() {
 
     testWidgets('errore di rete al caricamento: Riprova', (tester) async {
       final dip = await avvia(tester);
+      await tester.tap(find.text('Marco'));
+      await tester.pumpAndSettle();
       dip.piani.nonRaggiungibile = true;
-      await apriEditor(tester);
+      await tester.tap(find.byKey(const Key('azione-piano')));
+      await tester.pumpAndSettle();
       expect(find.text('Riprova'), findsOneWidget);
       dip.piani.nonRaggiungibile = false;
       await tester.tap(find.text('Riprova'));

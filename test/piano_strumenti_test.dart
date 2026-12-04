@@ -727,9 +727,16 @@ void main() {
     }
 
     Future<void> apriEditor(WidgetTester tester, String nome) async {
+      // Dal dettaglio di un altro paziente si torna prima all'elenco.
+      while (find.byKey(const Key('scheda-checkIn')).evaluate().isNotEmpty) {
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.text(nome));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Piano alimentare'));
+      await tester.ensureVisible(find.byKey(const Key('azione-piano')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('azione-piano')));
       await tester.pumpAndSettle();
     }
 
