@@ -428,3 +428,16 @@ Scheda Trello: *[RM] Dettaglio paziente (nutrizionista)* (UC_GAD_2, SC_GAD_1, SD
 - **Paziente appena collegato**: semaforo "Nessun dato", Check-in con il messaggio "imposta gli obiettivi e il piano", Piano con "Crea il piano".
 - Un id che non è tra i pazienti del nutrizionista dà "Paziente non trovato": la funzione filtra sul nutrizionista e le RLS non restituiscono nulla.
 - `CaricamentoView` ora scorre come gli altri stati: dentro una scheda bassa non va in overflow.
+
+## Aderenza per pasto (FASE 3, 04/12/2026)
+
+Scheda Trello: *[RM] Aderenza per pasto (quale pasto salta di più)* (UC_GM_3, SC_GM_3, RF_GM_5). Da confermare con Renato.
+
+### D54 · Griglia tipo di pasto × giorno, solo check-in registrati
+
+- Calcolo in `lib/domain/regole/aderenza_per_pasto.dart`: per ogni cella numero di check-in, conteggi per stato e media dei punti con la **stessa tabella** di tutta l'app (`StatoCheckIn.punti`). Si raggruppa per **tipo di pasto** (non per voce), così un cambio di versione del piano non spezza i dati. I pasti extra non entrano.
+- **Pasti non segnati**: non contano nella cella (la scheda chiede "numero check-in e conteggi per stato"; lo storico non dice di che tipo era un pasto non segnato in un giorno senza check-in). [DA CONFERMARE] Se si vogliono contare come 0 serve leggere i pasti previsti per giorno.
+- **Soglia**: `minimoCheckInPerCella = 5` in `soglie.dart` [DA CONFERMARE]. **Attenzione**: una casella (es. cena del venerdì) riceve al massimo un check-in a settimana, quindi con il periodo predefinito di **4 settimane nessuna casella arriva a 5** e si vede sempre "Dati insufficienti"; servono le 8 settimane. Per non lasciare la sezione vuota c'è anche la colonna **Tutti** (totale del tipo di pasto su tutti i giorni), che con 4 settimane supera la soglia. Da decidere con Renato: soglia 3, periodo predefinito di 8 settimane, o così. Con il seed attuale (10 giorni di check-in) la griglia del database mostra solo la colonna Tutti.
+- **Punti deboli**: le 3 caselle con abbastanza dati e media sotto la soglia del verde, dalla peggiore ("Cena del venerdì: 50%").
+- **Interfaccia**: scheda "Per pasto" del dettaglio paziente, periodo 2 / 4 / 8 settimane, percentuale scritta in ogni casella (il colore usa le soglie del semaforo ma non è l'unica informazione), "–" sotto soglia con la spiegazione; tocco su una casella = conteggi per stato e "Apri nel piano". L'editor si apre sul piano, non sul pasto: aprire direttamente il pasto richiede una modifica all'editor, rinviata.
+- **Nessuna funzione SQL**: basta una lettura dei check-in del periodo (già con il tipo di pasto, `CheckInRepository.giorni`), al massimo 8 settimane.
