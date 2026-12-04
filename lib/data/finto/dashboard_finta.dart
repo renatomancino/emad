@@ -7,7 +7,8 @@ import 'dipendenze_finte.dart';
 
 /// Dati fittizi del **nutrizionista** simulato
 /// (`CENATO_RUOLO_FINTO=nutrizionista`): Marco verde (con la cena del venerdì
-/// spesso fuori piano, per l'aderenza per pasto), Sara gialla, Paolo rosso,
+/// spesso fuori piano, per l'aderenza per pasto), Sara gialla, Paolo rosso
+/// e fermo da 4 giorni (avviso di inattività, RF_GN_3),
 /// Luca archiviato. 60 giorni di check-in, così la griglia dell'aderenza per
 /// pasto ha abbastanza dati con il periodo di 8 settimane. Date relative a
 /// oggi, nessun dato reale. Li carica solo `main.dart`: i test partono vuoti.
@@ -103,7 +104,9 @@ abstract final class DashboardFinta {
         if (i == 1 && d.isOdd) return StatoCheckIn.saltato;
         if (i == 3) return StatoCheckIn.fuoriPiano;
         return StatoCheckIn.seguito;
-      default: // rosso
+      default: // rosso, e nessun check-in negli ultimi 3 giorni: avviso di
+        // inattività al nutrizionista (RF_GN_3), come Paolo nel seed SQL.
+        if (d < 4) return null;
         if (i == 2) return StatoCheckIn.saltato;
         if (i == 3 && d % 3 == 0) return StatoCheckIn.fuoriPiano;
         if (i == 0 && d.isEven) return StatoCheckIn.seguito;

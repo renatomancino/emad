@@ -10,6 +10,7 @@ import '../../core/tema/tema.dart';
 import '../../domain/modelli/obiettivi.dart';
 import '../../domain/modelli/piano_alimentare.dart';
 import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
+import '../comuni/campanella.dart';
 import '../comuni/componenti.dart';
 import '../comuni/segnaposto_page.dart' show IntestazioneSezione;
 import '../comuni/stati_view.dart';
@@ -148,6 +149,10 @@ class _DietaPageState extends State<DietaPage> {
         titolo: Testi.dieta,
         sottotitolo: _sottotitolo,
         azioni: [
+          Campanella(
+            repository: widget.dip.notifiche,
+            rotta: Rotte.pazienteNotifiche,
+          ),
           IconButton(
             tooltip: Testi.profilo,
             icon: const Icon(Icons.account_circle_outlined),

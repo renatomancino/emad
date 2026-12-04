@@ -266,8 +266,9 @@ void main() {
         ),
         findsNothing,
       );
-      // Unico IconButton: il profilo nell'intestazione.
-      expect(find.byType(IconButton), findsOneWidget);
+      // Solo le icone dell'intestazione: campanella e profilo.
+      expect(find.byType(IconButton), findsNWidgets(2));
+      expect(find.byKey(const Key('campanella')), findsOneWidget);
       expect(find.byTooltip('Profilo'), findsOneWidget);
     });
   });
@@ -408,6 +409,8 @@ void main() {
         checkIn: d.checkIn,
         misure: d.misure,
         commenti: d.commenti,
+        notifiche: d.notifiche,
+        promemoria: d.promemoria,
       );
       await tester.pumpWidget(
         MaterialApp(

@@ -254,7 +254,12 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.textContaining('Ultimo check-in: ieri'), findsNWidgets(3));
+      // Paolo è fermo da 4 giorni (avviso di inattività, RF_GN_3).
+      expect(find.textContaining('Ultimo check-in: ieri'), findsNWidgets(2));
+      expect(
+        find.textContaining('Ultimo check-in: 4 giorni fa'),
+        findsOneWidget,
+      );
       expect(find.textContaining('Visita: '), findsNWidgets(2));
     });
 

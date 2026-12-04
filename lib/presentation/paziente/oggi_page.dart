@@ -14,6 +14,7 @@ import '../../domain/modelli/piano_alimentare.dart';
 import '../../domain/regole/calcoli_piano.dart';
 import '../../domain/regole/check_in.dart';
 import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
+import '../comuni/campanella.dart';
 import '../comuni/componenti.dart';
 import '../comuni/controlli.dart';
 import '../comuni/formato_data.dart';
@@ -306,6 +307,10 @@ class _OggiPageState extends State<OggiPage> {
         titolo: Testi.oggi,
         sottotitolo: FormatoData.lunga(_data),
         azioni: [
+          Campanella(
+            repository: widget.dip.notifiche,
+            rotta: Rotte.pazienteNotifiche,
+          ),
           IconButton(
             tooltip: Testi.profilo,
             icon: const Icon(Icons.account_circle_outlined),

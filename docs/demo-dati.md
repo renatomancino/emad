@@ -12,7 +12,7 @@ Tutti gli account hanno la stessa password: **`CenatoDemo2026!`**
 | `elena@example.com` | Nutrizionista | Dott.ssa Elena Ferri, dietista, piano **Free** | Ha già 1 paziente (Anna): un nuovo invito viene **bloccato** con l'errore del limite del piano (RF_GAD_7, SC_GAD_2) |
 | `marco@example.com` | Paziente di Giulia | Marco Esposito | **Verde**: quasi tutti i pasti Seguiti, alternativa a colazione ogni 3 giorni; oggi ha già registrato la colazione; peso in calo (84,0 → 81,2 kg); **finestra di prenotazione aperta** (può prenotare una visita) |
 | `sara@example.com` | Paziente di Giulia | Sara Romano | **Giallo**: spuntino saltato a giorni alterni, cena Fuori piano (pizza, ristorante, dolce, aperitivo); un pasto extra; commento di Giulia non ancora letto; visita **fissata** tra circa una settimana |
-| `paolo@example.com` | Paziente di Giulia | Paolo Greco | **Rosso**: pranzo sempre saltato, molti pasti non registrati; visita **prenotata** da lui; commento di Giulia sul pranzo |
+| `paolo@example.com` | Paziente di Giulia | Paolo Greco | **Rosso**: pranzo sempre saltato, molti pasti non registrati, nessun check-in negli ultimi 3 giorni (avviso di inattività nella campanella di Giulia); visita **prenotata** da lui; commento di Giulia sul pranzo |
 | `luca@example.com` | Paziente di Giulia | Luca Galli | **Archiviato** 12 giorni fa: lo storico resta consultabile da Giulia (RF_GI_4) |
 | `anna@example.com` | Paziente di Elena | Anna Conti | Il paziente che occupa l'unico posto del piano Free di Elena |
 
@@ -38,7 +38,7 @@ Esito del controllo alla fine di `seed.sql` (23/11/2026):
 | Marco Esposito | Giulia | 1,00 | verde | oggi |
 | Anna Conti | Elena | 1,00 | verde | ieri |
 | Sara Romano | Giulia | 0,71 | giallo | ieri |
-| Paolo Greco | Giulia | 0,13 | rosso | ieri |
+| Paolo Greco | Giulia | 0,00 | rosso | 4 giorni fa |
 
 Il calcolo nell'app (e nella tabella `stati_aderenza`) arriva con la scheda "Calcolo aderenza, semaforo e dashboard" (fase 3). Se la regola cambia (es. includere oggi), va aggiornata anche questa interrogazione di controllo.
 

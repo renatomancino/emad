@@ -468,3 +468,18 @@ Scheda Trello: *[MC] Lettura dei commenti (paziente)* (UC_GC_2, RF_GC_2, RF_GM_4
 - **Badge**: conteggio dei non letti all'avvio, al cambio di sezione, al ritorno in primo piano e dopo "segna letti". Niente Realtime (vedi docs/notifiche.md).
 - Seed: un commento non letto in più per Marco, per mostrare badge ed evidenza in demo.
 - Prova SQL locale: `supabase/tests/commenti_letti.sql`, 9 righe OK.
+
+## Promemoria e notifiche (FASE 3, 04/12/2026)
+
+Scheda Trello: *[MC] Promemoria e notifiche (paziente e nutrizionista)* (UC_GN_1, UC_GN_2, SC_GN_1, RF_GN_1-RF_GN_4, RF_GN_6, RNF_IN_2). Dettagli in `docs/notifiche.md`.
+
+### D57 · Notifiche locali + tabella `notifiche`, niente push remote (migrazione 014)
+
+- **Locale/remoto**: promemoria (pasti, visita) locali con `flutter_local_notifications`; gli avvisi del server sono righe di `notifiche` lette all'apertura (campanella) e mostrate una volta come notifica locale. FCM non c'è: commento e nuovo piano suonano solo quando il paziente apre l'app. [DA CONFERMARE con il gruppo]
+- **Orari per tipo di pasto** costanti (8, 11, 13, 17, 20), non l'orario scritto nel piano. Notifiche singole per 7 giorni, riprogrammate a ogni apertura e cambio (piano, check-in, preferenze); il pasto già segnato oggi non suona.
+- **Preferenze** (UC_GN_2) in `preferenze_notifiche`: generale, per tipo di pasto (nuova colonna `pasti_attivi`), visite. Schermata Profilo > Promemoria.
+- **Inattività** (RF_GN_3): soglia 3 giorni [DA CONFERMARE] in `giorniSenzaCheckInAvviso` e `giorni_senza_checkin_avviso()`; `genera_avvisi_inattivita()` all'apertura dell'app del nutrizionista, un avviso per paziente e per periodo di inattività, solo pazienti attivi, senza nome nel titolo.
+- **Nuovo piano**: trigger su `piani` quando una versione diventa `corrente` (al posto dell'aggancio segnato in 008).
+- **Permessi**: l'utente può cambiare solo `letta_il` ed `esito` delle proprie notifiche.
+- **Visite**: promemoria 24 ore prima della prossima visita futura (se il momento è passato, niente); le righe "visita fissata/spostata/annullata" le crea la scheda "Avvisi sulle visite" (fase 4), la campanella le sa già mostrare.
+- Prova SQL locale: `supabase/tests/notifiche.sql`, 19 righe OK.

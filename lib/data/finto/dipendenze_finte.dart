@@ -1,6 +1,8 @@
 import '../../core/dipendenze.dart';
+import '../../domain/modelli/notifica.dart';
 import '../../domain/modelli/profilo.dart';
 import '../../domain/repository/file_csv.dart';
+import '../../domain/repository/promemoria_locali.dart';
 import '../dispositivo/file_csv_dispositivo.dart';
 import '../alimenti_repository.dart';
 import 'alimenti_cache_in_memoria.dart';
@@ -11,6 +13,7 @@ import 'collegamento_repository_finto.dart';
 import 'commenti_repository_finto.dart';
 import 'misure_repository_finto.dart';
 import 'modelli_repository_finto.dart';
+import 'notifiche_finte.dart';
 import 'obiettivi_repository_finto.dart';
 import 'pazienti_repository_finto.dart';
 import 'piani_repository_finto.dart';
@@ -41,6 +44,23 @@ class DipendenzeFinte {
       ..piani = piani;
     misure = MisureRepositoryFinto();
     commenti = CommentiRepositoryFinto(checkIn, dati: this.dati);
+    notifiche = NotificheRepositoryFinto(
+      ruolo: () => auth.profilo?.ruolo,
+      dati: this.dati,
+      checkIn: checkIn,
+    );
+    // Come i trigger 012 e 014: commento e nuovo piano -> notifica.
+    commenti.alNuovoCommento = (_, checkInId) => notifiche.aggiungi(
+      Ruolo.paziente,
+      TipoNotifica.commento,
+      'Nuovo commento dal tuo nutrizionista',
+      riferimento: {'check_in_id': checkInId},
+    );
+    piani.alNuovoPiano = (_) => notifiche.aggiungi(
+      Ruolo.paziente,
+      TipoNotifica.nuovoPiano,
+      'Il tuo nutrizionista ha aggiornato il piano',
+    );
     alimenti = AlimentiRepositoryImpl(
       cache: AlimentiCacheInMemoria(),
       online: alimentiOnline,
@@ -60,6 +80,12 @@ class DipendenzeFinte {
   late final CheckInRepositoryFinto checkIn;
   late final MisureRepositoryFinto misure;
   late final CommentiRepositoryFinto commenti;
+  late final NotificheRepositoryFinto notifiche;
+  final PromemoriaLocaliFinti promemoria = PromemoriaLocaliFinti();
+
+  /// Con `CENATO_NOTIFICHE_VERE` (main.dart) le notifiche locali vere del
+  /// telefono al posto di [promemoria], per provarle con i dati finti.
+  PromemoriaLocali? promemoriaVere;
   late final AlimentiRepositoryImpl alimenti;
 
   /// Servizio online finto: i test ne leggono le chiamate e lo spengono.
@@ -78,6 +104,8 @@ class DipendenzeFinte {
     checkIn: checkIn,
     misure: misure,
     commenti: commenti,
+    notifiche: notifiche,
+    promemoria: promemoriaVere ?? promemoria,
     fileCsv: fileCsv,
   );
 }

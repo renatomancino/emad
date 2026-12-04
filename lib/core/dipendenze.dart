@@ -7,10 +7,12 @@ import '../domain/repository/commenti_repository.dart';
 import '../domain/repository/misure_repository.dart';
 import '../domain/repository/file_csv.dart';
 import '../domain/repository/modelli_repository.dart';
+import '../domain/repository/notifiche_repository.dart';
 import '../domain/repository/obiettivi_repository.dart';
 import '../domain/repository/pazienti_repository.dart';
 import '../domain/repository/piani_repository.dart';
 import '../domain/repository/profilo_repository.dart';
+import '../domain/repository/promemoria_locali.dart';
 
 /// Repository usati dalle schermate. Creati in main.dart (Supabase o finti)
 /// e passati al router: le schermate non conoscono Supabase.
@@ -28,6 +30,8 @@ class Dipendenze {
     required this.checkIn,
     required this.misure,
     required this.commenti,
+    required this.notifiche,
+    required this.promemoria,
     this.fileCsv = const FileCsvDispositivo(),
   });
 
@@ -49,6 +53,13 @@ class Dipendenze {
 
   /// Commenti del nutrizionista ai check-in (UC_GC_1).
   final CommentiRepository commenti;
+
+  /// Notifiche in app (campanella) e preferenze dei promemoria (UC_GN_1,
+  /// UC_GN_2).
+  final NotificheRepository notifiche;
+
+  /// Notifiche locali del telefono (RNF_IN_2, docs/notifiche.md).
+  final PromemoriaLocali promemoria;
 
   /// Scelta e salvataggio dei file CSV (RF_GP_10, RF_GP_11); i test ne
   /// passano uno finto.
