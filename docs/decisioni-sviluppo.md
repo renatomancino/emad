@@ -390,3 +390,26 @@ In `lib/domain/regole/andamento.dart`, tutti sopra `aderenza.dart` (D45), senza 
 - `MisureRepository` (finto e Supabase) per paziente e nutrizionista. La seconda misura dello stesso giorno chiede "Sostituire il peso?" e poi aggiorna la stessa riga. Su Supabase la UPDATE è permessa solo a chi ha inserito la misura (policy `misure_peso_update`): se il paziente prova a sostituire un peso inserito dal nutrizionista (o il contrario) l'app lo spiega (`peso_altrui`).
 - Il nutrizionista apre l'andamento di un paziente da **Pazienti → (paziente) → Andamento e peso** (`/nutrizionista/pazienti/:id/andamento`): stessa schermata e stessi grafici (widget riusabili in `lib/presentation/comuni/grafici_andamento.dart`), senza la voce Storico. Il dettaglio paziente completo resta della scheda di Renato.
 - La sezione legge i check-in dell'ultimo anno in una sola richiesta; il periodo dei grafici filtra soltanto.
+
+## Calcolo aderenza, semaforo e dashboard (FASE 3, 04/12/2026)
+
+Scheda Trello: *[RM] Calcolo aderenza, semaforo e dashboard del nutrizionista* (UC_GAD_1, SC_GAD_1, SD_3, RF_GAD_1, RF_GAD_2, RF_GI_6, RNF_P_2, RNF_S_3). Da confermare con Renato.
+
+### D51 · Una sola formula, in `lib/domain/regole/aderenza.dart`
+
+La scheda chiedeva `lib/domain/aderenza.dart`; la funzione provvisoria di D45 stava già in `lib/domain/regole/aderenza.dart`, dove sono tutte le regole di dominio. Si è **consolidata lì** (niente secondo file): `aderenzaGiorno`, `mediaAderenza`, `aderenzaMedia3Giorni`, `semaforo`, `semaforoPaziente`. Soglie e costanti in `lib/domain/regole/soglie.dart` [DA VALIDARE], unico punto da cambiare; l'interfaccia le legge (anche il testo di spiegazione) e non le copia.
+
+- **Finestra**: ieri e i 2 giorni prima (`giorniSemaforo = 3`), oggi escluso perché in corso, come il controllo in fondo a `supabase/seed.sql` e il confronto tra settimane (D49).
+- **Pasti previsti di un giorno**: quelli della versione del piano **in vigore quel giorno** (l'ultima non in bozza con `data_inizio` ≤ giorno). Un giorno prima dell'inizio del piano non ha indice.
+- **Meno di 3 giorni di dati** (piano iniziato da poco): media dei giorni disponibili.
+- **Nessun dato** (grigio): nessun piano, o paziente che non ha **mai** fatto un check-in nei primi `giorniAttesaPrimoCheckIn = 3` giorni del piano [DA CONFERMARE]. Dopo, i pasti non segnati valgono 0 come per tutti, quindi chi smette di usare l'app diventa rosso in 3 giorni.
+- **Bordi**: i confronti con le soglie hanno una tolleranza di 1e-9: una media che vale esattamente 0,8 sulla carta può uscire 0,7999… in virgola mobile e sarebbe diventata gialla (trovato dai test).
+- **Archiviati**: fuori dal semaforo (nessuna pillola, solo "Archiviato"), in fondo all'elenco.
+
+### D52 · Dashboard in una chiamata, calcolo in Dart (migrazione 011)
+
+`public.dashboard_pazienti(p_paziente, p_giorni)` (`011_dashboard_pazienti.sql`, `security invoker`: valgono le RLS di chi chiama) restituisce in **una** richiesta, per ogni paziente del nutrizionista: nome, stato, inizio del piano, ultimo check-in, prossima e ultima visita e, per i giorni della finestra, **i pasti previsti e i check-in grezzi** (pasto e stato). Il punteggio non è in SQL: la tabella dei punti resterebbe copiata in due posti. L'app calcola media e semaforo con le funzioni di D51. La tabella `stati_aderenza` (001) resta inutilizzata: servirebbe solo con un calcolo pianificato lato server.
+
+Prova (Postgres 16 locale con tutte le migrazioni e il seed): `supabase/tests/dashboard.sql`, 7 righe OK, 30 pazienti con piano e 10 giorni di check-in in **circa 95 ms** di esecuzione. Con il seed la funzione dà Marco verde, Sara gialla (0,71), Paolo rosso (0,13) come il controllo del seed. **Da applicare** sul Supabase del gruppo prima della prova con il database.
+
+Ordine: rossi, gialli, nessun dato, verdi (poi per nome). Nella demo con dati finti (`CENATO_RUOLO_FINTO=nutrizionista`) ci sono Marco verde, Sara gialla, Paolo rosso, Chiara senza dati e Luca archiviato (`lib/data/finto/dashboard_finta.dart`).

@@ -259,6 +259,16 @@ void main() {
     }
 
     Future<void> apri(WidgetTester tester, String paziente) async {
+      // Con testo al 200% la riga può essere sotto lo spazio sponsor e
+      // l'avviso del semaforo: si scorre fino a vederla.
+      // (e non sotto il pulsante "Invita").
+      await tester.scrollUntilVisible(
+        find.text(paziente),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text(paziente));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(paziente));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Obiettivi nutrizionali'));
