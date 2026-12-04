@@ -24,6 +24,10 @@ abstract final class TestiStorico {
   static const vuotoNutrizionista =
       'Il paziente non ha ancora segnato nessun pasto. Se non l\'hai già '
       'fatto, imposta gli obiettivi e il piano.';
+
+  /// Paziente archiviato: niente inviti a piano e obiettivi.
+  static const vuotoArchiviato =
+      'Il paziente non ha segnato nessun pasto prima dell\'archiviazione.';
   static const fine = 'Inizio dello storico';
   static const caricamentoFallito =
       'Non sono riuscito a caricare altri giorni.';
@@ -51,6 +55,7 @@ class StoricoPage extends StatefulWidget {
     this.pazienteId,
     this.incorporata = false,
     this.onVoce,
+    this.solaLettura = false,
   });
 
   final Dipendenze dip;
@@ -64,6 +69,10 @@ class StoricoPage extends StatefulWidget {
 
   /// Tocco su un check-in (solo per il nutrizionista).
   final void Function(VoceStorico voce)? onVoce;
+
+  /// Paziente archiviato (dettaglio del nutrizionista): stato vuoto senza
+  /// inviti a modificare piano e obiettivi.
+  final bool solaLettura;
 
   bool get perNutrizionista => pazienteId != null;
 
@@ -244,7 +253,9 @@ class _StoricoPageState extends State<StoricoPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  widget.perNutrizionista
+                  widget.solaLettura
+                      ? TestiStorico.vuotoArchiviato
+                      : widget.perNutrizionista
                       ? TestiStorico.vuotoNutrizionista
                       : TestiStorico.vuotoMessaggio,
                   textAlign: TextAlign.center,

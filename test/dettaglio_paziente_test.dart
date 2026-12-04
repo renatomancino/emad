@@ -1,4 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cenato/presentation/paziente/storico_page.dart'
+    show TestiStorico;
+import 'package:cenato/presentation/paziente/andamento_page.dart'
+    show TestiAndamento;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:cenato/data/finto/dashboard_finta.dart';
@@ -112,8 +116,15 @@ void main() {
     expect(find.byKey(const Key('azioni-rapide')), findsNothing);
     expect(find.byKey(const Key('semaforo-nessunDato')), findsNothing);
     expect(find.textContaining('sola lettura'), findsOneWidget);
+    // Stato vuoto senza inviti a piano e obiettivi (non modificabili).
+    expect(find.text(TestiStorico.vuotoArchiviato), findsOneWidget);
+    expect(find.textContaining('imposta gli obiettivi'), findsNothing);
     await scheda(tester, 'andamento');
     expect(find.byKey(const Key('registra-peso')), findsNothing);
+    // Niente "Tocca Registra peso" e niente "0%" senza check-in.
+    expect(find.text(TestiAndamento.senzaPesoSolaLettura), findsOneWidget);
+    expect(find.byKey(const Key('aderenza-senza-check-in')), findsOneWidget);
+    expect(find.byKey(const Key('aderenza-ultima')), findsNothing);
     await scheda(tester, 'piano');
     expect(find.text('Modifica piano'), findsNothing);
     await scheda(tester, 'visite');
