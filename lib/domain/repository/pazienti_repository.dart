@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../modelli/dashboard.dart';
 import '../modelli/paziente.dart';
 import '../modelli/piano.dart';
 
@@ -31,6 +32,12 @@ class ErroreOperazione implements Exception {
 /// scollegamento del paziente (UC_GI_5). Avvisa i listener dopo ogni modifica.
 abstract class PazientiRepository extends ChangeNotifier {
   Future<List<PazienteElenco>> elencoPazienti();
+
+  /// Dashboard del nutrizionista (UC_GAD_1, RF_GAD_1, RF_GAD_2): tutti i
+  /// pazienti con i dati del semaforo, ultimo check-in e visite, in **una**
+  /// richiesta (RNF_P_2). Con [pazienteId] solo quel paziente (intestazione
+  /// del dettaglio, UC_GAD_2).
+  Future<List<RigaDashboard>> dashboard({String? pazienteId});
 
   Future<List<Invito>> elencoInviti();
 

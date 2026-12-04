@@ -35,6 +35,9 @@ class DipendenzeFinte {
     piani = PianiRepositoryFinto();
     modelli = ModelliRepositoryFinto();
     checkIn = CheckInRepositoryFinto(piani: piani);
+    pazienti
+      ..checkIn = checkIn
+      ..piani = piani;
     misure = MisureRepositoryFinto();
     alimenti = AlimentiRepositoryImpl(
       cache: AlimentiCacheInMemoria(),

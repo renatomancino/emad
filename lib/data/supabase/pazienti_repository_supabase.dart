@@ -1,7 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../domain/modelli/check_in.dart';
+import '../../domain/modelli/dashboard.dart';
 import '../../domain/modelli/paziente.dart';
+import '../../domain/regole/soglie.dart';
 import '../../domain/modelli/piano.dart';
 import '../../domain/repository/pazienti_repository.dart';
 
@@ -73,6 +76,19 @@ class PazientiRepositorySupabase extends PazientiRepository {
         ),
     ];
   });
+
+  @override
+  Future<List<RigaDashboard>> dashboard({String? pazienteId}) =>
+      _chiama(() async {
+        final righe = await _db.rpc(
+          'dashboard_pazienti',
+          params: {'p_paziente': pazienteId, 'p_giorni': giorniSemaforo},
+        );
+        return [
+          for (final r in righe as List)
+            rigaDashboardDaJson(Map<String, dynamic>.from(r as Map)),
+        ];
+      });
 
   @override
   Future<List<Invito>> elencoInviti() => _chiama(() async {
@@ -159,4 +175,47 @@ class AbbonamentoRepositorySupabase extends AbbonamentoRepository {
     );
     notifyListeners();
   }
+}
+
+DateTime? _data(Object? v) =>
+    v is String ? DateTime.tryParse(v)?.toLocal() : null;
+
+/// Una riga di `dashboard_pazienti` (migrazione 011). Pubblica per i test.
+RigaDashboard rigaDashboardDaJson(Map<String, dynamic> r) {
+  final giorni = <GiornoSemaforo>[];
+  for (final g in (r['giorni'] as List?) ?? const []) {
+    final m = Map<String, dynamic>.from(g as Map);
+    final data = DateTime.parse(m['data'] as String);
+    giorni.add(
+      GiornoSemaforo(
+        data: data,
+        pastiPrevisti: [
+          for (final p in (m['previsti'] as List?) ?? const []) p as String,
+        ],
+        checkIn: [
+          for (final c in (m['check_in'] as List?) ?? const [])
+            CheckIn(
+              pastoId: (c as Map)['pasto_id'] as String,
+              data: data,
+              stato: StatoCheckIn.daDb(c['stato'] as String?),
+            ),
+        ],
+      ),
+    );
+  }
+  final ultimo = r['ultimo_check_in'] as String?;
+  final inizio = r['inizio_piano'] as String?;
+  return RigaDashboard(
+    id: r['id'] as String,
+    nome: (r['nome'] as String?) ?? 'Paziente',
+    stato: StatoPaziente.daDb(r['stato'] as String?),
+    archiviatoDalPaziente: r['archiviato_da'] == 'paziente',
+    dataCollegamento: _data(r['data_collegamento']),
+    // Date senza ora: niente conversione di fuso.
+    inizioPiano: inizio == null ? null : DateTime.parse(inizio),
+    ultimoCheckIn: ultimo == null ? null : DateTime.parse(ultimo),
+    giorni: giorni,
+    prossimaVisita: _data(r['prossima_visita']),
+    ultimaVisita: _data(r['ultima_visita']),
+  );
 }

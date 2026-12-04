@@ -4,11 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/dipendenze.dart';
 import '../../core/router/rotte.dart';
 import '../../core/tema/tema.dart';
+import '../../domain/modelli/dashboard.dart';
 import '../../domain/modelli/paziente.dart';
 import '../../domain/modelli/piano.dart';
 import '../../domain/repository/pazienti_repository.dart';
 import '../comuni/errore_limite_dialog.dart';
 import '../comuni/componenti.dart';
+import '../comuni/formato_data.dart';
+import '../comuni/semaforo_view.dart';
 import '../comuni/segnaposto_page.dart';
 import '../comuni/stati_view.dart';
 import 'sponsor_card.dart';
@@ -30,13 +33,20 @@ enum FiltroPazienti {
   };
 }
 
-/// Elenco pazienti del nutrizionista (UC_GI_3, UC_GI_4, RF_GI_3-6) con inviti
-/// in attesa (RF_GI_8) e scheda sponsor nel Free (RF_GAD_6). Il semaforo e
-/// l'ultimo check-in arrivano con la dashboard della fase 3.
+/// Dashboard del nutrizionista (UC_GAD_1, SC_GAD_1, RF_GAD_1, RF_GAD_2) ed
+/// elenco pazienti (UC_GI_3, UC_GI_4, RF_GI_3-6): semaforo, ultimo check-in
+/// e prossima visita per paziente, rossi prima, con ricerca e filtro; inviti
+/// in attesa (RF_GI_8) e scheda sponsor nel Free (RF_GAD_6). Tutti i
+/// pazienti arrivano con **una** richiesta (RNF_P_2).
 class PazientiPage extends StatefulWidget {
-  const PazientiPage({super.key, required this.dip});
+  const PazientiPage({
+    super.key,
+    required this.dip,
+    this.adesso = DateTime.now,
+  });
 
   final Dipendenze dip;
+  final DateTime Function() adesso;
 
   @override
   State<PazientiPage> createState() => _PazientiPageState();
@@ -47,7 +57,7 @@ class _PazientiPageState extends State<PazientiPage> {
   FiltroPazienti _filtro = FiltroPazienti.attivi;
   bool _caricamento = true;
   String? _errore;
-  List<PazienteElenco> _pazienti = [];
+  List<RigaDashboard> _righe = [];
   List<Invito> _inviti = [];
   StatoAbbonamento? _abbonamento;
 
@@ -75,13 +85,13 @@ class _PazientiPageState extends State<PazientiPage> {
     });
     try {
       final risultati = await Future.wait([
-        widget.dip.pazienti.elencoPazienti(),
+        widget.dip.pazienti.dashboard(),
         widget.dip.pazienti.elencoInviti(),
         widget.dip.abbonamento.stato(),
       ]);
       if (!mounted) return;
       setState(() {
-        _pazienti = risultati[0] as List<PazienteElenco>;
+        _righe = risultati[0] as List<RigaDashboard>;
         _inviti = risultati[1] as List<Invito>;
         _abbonamento = risultati[2] as StatoAbbonamento;
         _caricamento = false;
@@ -317,21 +327,20 @@ class _PazientiPageState extends State<PazientiPage> {
     }
 
     final q = _ricerca.text.trim().toLowerCase();
-    final visibili =
-        _pazienti
-            .where((p) => p.stato != StatoPaziente.invitato)
-            .where((p) => _filtro.include(p.stato))
-            .where((p) => q.isEmpty || p.nome.toLowerCase().contains(q))
-            .toList()
-          // Ordine alfabetico (l'ordinamento per semaforo arriva in fase 3).
-          ..sort(
-            (a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()),
-          );
-    final adesso = DateTime.now();
+    final adesso = widget.adesso();
+    // Rossi prima, poi gialli, senza dati e verdi; gli archiviati in fondo
+    // e senza semaforo.
+    final visibili = ordinaDashboard([
+      for (final r in _righe)
+        if (r.stato != StatoPaziente.invitato &&
+            _filtro.include(r.stato) &&
+            (q.isEmpty || r.nome.toLowerCase().contains(q)))
+          r,
+    ], adesso);
     final inAttesa = _inviti
         .where((i) => i.statoEffettivo(adesso) == StatoInvito.creato)
         .toList();
-    final nessunPaziente = _pazienti.every(
+    final nessunPaziente = _righe.every(
       (p) => p.stato == StatoPaziente.invitato,
     );
 
@@ -360,7 +369,33 @@ class _PazientiPageState extends State<PazientiPage> {
               hintText: 'Cerca per nome',
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          InkWell(
+            key: const Key('spiegazione-semaforo'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => mostraSpiegazioneSemaforo(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 18,
+                    color: context.colori.testoSecondario,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      TestiSemaforo.avviso,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: context.colori.testoSecondario),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           if (nessunPaziente)
             StatoVuotoView(
               icona: Icons.group_add_outlined,
@@ -378,8 +413,12 @@ class _PazientiPageState extends State<PazientiPage> {
               ),
             )
           else
-            for (final p in visibili) ...[
-              _RigaPaziente(paziente: p, onTap: () => _azioniPaziente(p)),
+            for (final r in visibili) ...[
+              _RigaPaziente(
+                riga: r,
+                oggi: adesso,
+                onTap: () => _azioniPaziente(r.paziente),
+              ),
               const SizedBox(height: 8),
             ],
           if (inAttesa.isNotEmpty) ...[
@@ -415,31 +454,51 @@ String _data(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
 class _RigaPaziente extends StatelessWidget {
-  const _RigaPaziente({required this.paziente, required this.onTap});
+  const _RigaPaziente({
+    required this.riga,
+    required this.oggi,
+    required this.onTap,
+  });
 
-  final PazienteElenco paziente;
+  final RigaDashboard riga;
+  final DateTime oggi;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final archiviato = paziente.stato == StatoPaziente.archiviato;
+    final archiviato = riga.stato == StatoPaziente.archiviato;
     final c = context.colori;
+    final ultimo = riga.ultimoCheckIn;
+    final visita = riga.prossimaVisita;
     return RigaElenco(
+      key: Key('paziente-${riga.id}'),
       onTap: onTap,
       leading: CircleAvatar(
         backgroundColor: archiviato ? c.bordo : c.primarioTonale,
         foregroundColor: archiviato ? c.testoSecondario : c.primario,
         child: Text(
-          paziente.nome.isEmpty ? '?' : paziente.nome[0],
+          riga.nome.isEmpty ? '?' : riga.nome[0],
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
-      titolo: paziente.nome,
-      sottotitolo: 'Semaforo e ultimo check-in: fase 3',
-      trailing: EtichettaStato(
-        testo: paziente.stato.etichetta,
-        tono: archiviato ? TonoStato.neutro : TonoStato.positivo,
-      ),
+      titolo: riga.nome,
+      sottotitolo: [
+        ultimo == null
+            ? 'Nessun check-in'
+            : 'Ultimo check-in: ${FormatoData.relativa(ultimo, oggi)}',
+        if (!archiviato)
+          visita == null
+              ? 'Nessuna visita fissata'
+              : 'Visita: ${FormatoData.conOra(visita)}',
+      ].join('\n'),
+      // Gli archiviati restano fuori dal semaforo (scheda: "fuori dal
+      // semaforo di default").
+      trailing: archiviato
+          ? const EtichettaStato(testo: 'Archiviato', tono: TonoStato.neutro)
+          : PillolaSemaforo(
+              semaforo: riga.semaforoAl(oggi),
+              media: riga.media3Giorni,
+            ),
     );
   }
 }

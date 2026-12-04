@@ -1,7 +1,12 @@
+import '../../domain/modelli/dashboard.dart';
 import '../../domain/modelli/paziente.dart';
 import '../../domain/modelli/piano.dart';
 import '../../domain/regole/limiti_piano.dart';
+import '../../domain/regole/check_in.dart' show soloData;
+import '../../domain/regole/soglie.dart';
 import '../../domain/repository/pazienti_repository.dart';
+import 'check_in_repository_finto.dart';
+import 'piani_repository_finto.dart';
 
 /// Pazienti, inviti e abbonamento in memoria, senza Supabase.
 ///
@@ -39,6 +44,10 @@ class DatiFinti {
   PeriodoFatturazione? periodo = PeriodoFatturazione.annuale;
   final List<PazienteElenco> pazienti;
   final List<Invito> inviti = [];
+
+  /// Visite per la dashboard finta (l'agenda arriva con la fase 4).
+  final Map<String, DateTime> prossimeVisite = {};
+  final Map<String, DateTime> ultimeVisite = {};
   int _contatore = 0;
 
   int get attivi =>
@@ -53,9 +62,20 @@ class DatiFinti {
 }
 
 class PazientiRepositoryFinto extends PazientiRepository {
-  PazientiRepositoryFinto(this.dati);
+  PazientiRepositoryFinto(this.dati, {this.checkIn, this.piani});
 
   final DatiFinti dati;
+
+  /// Check-in e piani finti, da cui la dashboard calcola il semaforo come
+  /// fa l'app con i dati di Supabase.
+  CheckInRepositoryFinto? checkIn;
+  PianiRepositoryFinto? piani;
+
+  /// Orologio della dashboard (i test lo fissano).
+  DateTime Function() adesso = DateTime.now;
+
+  /// Numero di chiamate alla dashboard (i test controllano che sia una).
+  int chiamateDashboard = 0;
 
   /// Chiamato quando il paziente interrompe il collegamento (la dipendenza
   /// finta lo collega all'autenticazione finta).
@@ -63,6 +83,59 @@ class PazientiRepositoryFinto extends PazientiRepository {
 
   @override
   Future<List<PazienteElenco>> elencoPazienti() async => List.of(dati.pazienti);
+
+  @override
+  Future<List<RigaDashboard>> dashboard({String? pazienteId}) async {
+    chiamateDashboard++;
+    final oggi = soloData(adesso());
+    final righe = <RigaDashboard>[];
+    for (final p in dati.pazienti) {
+      if (pazienteId != null && p.id != pazienteId) continue;
+      final piano = await piani?.corrente(p.id);
+      final tutti = checkIn?.righeDi(p.id) ?? const [];
+      final giorni = <GiornoSemaforo>[];
+      for (var d = 1; d <= giorniSemaforo; d++) {
+        final data = oggi.subtract(Duration(days: d));
+        final inVigore =
+            piano != null && !data.isBefore(soloData(piano.dataInizio));
+        giorni.add(
+          GiornoSemaforo(
+            data: data,
+            pastiPrevisti: inVigore
+                ? [
+                    for (final pa
+                        in piano.giorno(data.weekday)?.pasti ?? const [])
+                      pa.chiave,
+                  ]
+                : const [],
+            checkIn: [
+              for (final c in tutti)
+                if (soloData(c.data) == data) c,
+            ],
+          ),
+        );
+      }
+      DateTime? ultimo;
+      for (final c in tutti) {
+        if (ultimo == null || c.data.isAfter(ultimo)) ultimo = soloData(c.data);
+      }
+      righe.add(
+        RigaDashboard(
+          id: p.id,
+          nome: p.nome,
+          stato: p.stato,
+          archiviatoDalPaziente: p.archiviatoDalPaziente,
+          dataCollegamento: p.dataCollegamento,
+          inizioPiano: piano == null ? null : soloData(piano.dataInizio),
+          giorni: giorni,
+          ultimoCheckIn: ultimo,
+          prossimaVisita: dati.prossimeVisite[p.id],
+          ultimaVisita: dati.ultimeVisite[p.id],
+        ),
+      );
+    }
+    return righe;
+  }
 
   @override
   Future<List<Invito>> elencoInviti() async => List.of(dati.inviti);

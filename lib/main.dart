@@ -11,6 +11,7 @@ import 'core/tema/tema.dart';
 import 'data/alimenti_repository.dart';
 import 'data/finto/check_in_finti.dart';
 import 'data/finto/dieta_finta.dart';
+import 'data/finto/dashboard_finta.dart';
 import 'data/finto/dipendenze_finte.dart';
 import 'data/open_food_facts/open_food_facts_client.dart';
 import 'data/supabase/alimenti_cache_supabase.dart';
@@ -72,6 +73,9 @@ Future<void> main() async {
         finte,
         quantiGiorni: _datiFinti == 'pochi' ? 3 : CheckInFinti.giorni,
       );
+    } else {
+      // Dashboard e dettaglio paziente: verde, giallo, rosso, nessun dato.
+      await DashboardFinta.carica(finte);
     }
     switch (_reteFinta) {
       case 'instabile':
