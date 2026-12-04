@@ -174,10 +174,8 @@ class _AderenzaPerPastoViewState extends State<AderenzaPerPastoView> {
               ),
           ],
           const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: _Griglia(dati: dati, onCella: _dettaglio),
-          ),
+          // La griglia scorre di lato da sola: i nomi dei pasti restano fissi.
+          _Griglia(dati: dati, onCella: _dettaglio),
           const SizedBox(height: 8),
           Text(
             TestiPerPasto.spiegazioneSoglia,
@@ -219,6 +217,12 @@ class _AderenzaPerPastoViewState extends State<AderenzaPerPastoView> {
 }
 
 /// Tabella tipo di pasto × giorno, con la colonna dei totali.
+///
+/// A 360 dp i 7 giorni più "Tutti" non entrano con caselle da 48 dp (area di
+/// tocco minima): la colonna dei nomi dei pasti resta **fissa** a sinistra e
+/// solo i giorni scorrono di lato, così scorrendo fino a Domenica e Tutti si
+/// sa sempre di quale pasto è ogni riga. Le righe hanno un'altezza fissa
+/// (che cresce con il testo di sistema) perché le due parti restino allineate.
 class _Griglia extends StatelessWidget {
   const _Griglia({required this.dati, required this.onCella});
 
@@ -228,34 +232,78 @@ class _Griglia extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stile = Theme.of(context).textTheme.labelMedium;
-    Widget intestazione(String t) => Padding(
-      padding: const EdgeInsets.all(6),
-      child: Text(t, style: stile, textAlign: TextAlign.center),
+    final scala = MediaQuery.textScalerOf(context);
+    // Altezza di riga: la casella (40) più il margine, o di più col testo
+    // ingrandito.
+    final altezzaRiga = scala.scale(20) + 24 < 44 ? 44.0 : scala.scale(20) + 24;
+    final altezzaIntestazione = scala.scale(16) + 12;
+    Widget intestazione(String t) => SizedBox(
+      height: altezzaIntestazione,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Text(t, style: stile, textAlign: TextAlign.center),
+        ),
+      ),
     );
-    return Table(
-      defaultColumnWidth: const IntrinsicColumnWidth(),
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TableRow(
+        // Colonna fissa con i nomi dei pasti.
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox.shrink(),
-            for (final g in GiorniSettimana.tutti)
-              intestazione(GiorniSettimana.abbreviato(g)),
-            intestazione('Tutti'),
+            SizedBox(height: altezzaIntestazione),
+            for (final t in dati.tipi)
+              SizedBox(
+                height: altezzaRiga,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text(t.etichetta, style: stile),
+                  ),
+                ),
+              ),
           ],
         ),
-        for (final t in dati.tipi)
-          TableRow(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text(t.etichetta, style: stile),
-              ),
-              for (final g in GiorniSettimana.tutti)
-                _Cella(cella: dati.cella(t, g), onTap: onCella),
-              _Cella(cella: dati.totale(t), onTap: onCella),
-            ],
+        // Giorni e totali, scorrevoli.
+        Expanded(
+          child: SingleChildScrollView(
+            key: const Key('griglia-per-pasto'),
+            scrollDirection: Axis.horizontal,
+            child: Table(
+              defaultColumnWidth: const IntrinsicColumnWidth(),
+              defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+              children: [
+                TableRow(
+                  children: [
+                    for (final g in GiorniSettimana.tutti)
+                      intestazione(GiorniSettimana.abbreviato(g)),
+                    intestazione('Tutti'),
+                  ],
+                ),
+                for (final t in dati.tipi)
+                  TableRow(
+                    children: [
+                      for (final g in GiorniSettimana.tutti)
+                        SizedBox(
+                          height: altezzaRiga,
+                          child: _Cella(
+                            cella: dati.cella(t, g),
+                            onTap: onCella,
+                          ),
+                        ),
+                      SizedBox(
+                        height: altezzaRiga,
+                        child: _Cella(cella: dati.totale(t), onTap: onCella),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
           ),
+        ),
       ],
     );
   }

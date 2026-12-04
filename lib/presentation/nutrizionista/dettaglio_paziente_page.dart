@@ -299,6 +299,7 @@ class _DettaglioPazientePageState extends State<DettaglioPazientePage>
       adesso: widget.adesso,
       incorporata: true,
       onVoce: _apriCheckIn,
+      solaLettura: _archiviato,
     ),
     SezioneDettaglio.andamento => AndamentoPage(
       dip: widget.dip,
