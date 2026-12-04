@@ -1,35 +1,508 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/costanti/testi.dart';
+import '../../core/dipendenze.dart';
 import '../../core/router/rotte.dart';
-import '../comuni/segnaposto_page.dart';
+import '../../core/tema/tema.dart';
+import '../../domain/modelli/misura_peso.dart';
+import '../../domain/modelli/piano_alimentare.dart';
+import '../../domain/modelli/storico.dart';
+import '../../domain/regole/andamento.dart';
+import '../../domain/regole/check_in.dart' show soloData;
+import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
+import '../comuni/componenti.dart';
+import '../comuni/formato_data.dart';
+import '../comuni/grafici_andamento.dart';
+import '../comuni/registra_peso_sheet.dart';
+import '../comuni/segnaposto_page.dart' show IntestazioneSezione;
+import '../comuni/stati_view.dart';
+import '../nutrizionista/alimenti/ricerca_alimento.dart' show formattaValore;
 
-/// Sezione Andamento del paziente (segnaposto, NP_1_PAZ).
-class AndamentoPage extends StatelessWidget {
-  const AndamentoPage({super.key});
+/// Testi della sezione Andamento (in un punto solo, così i test li trovano).
+abstract final class TestiAndamento {
+  static const sottotitolo = 'Peso, aderenza e commenti';
+  static const senzaPeso = 'Nessun peso registrato. Tocca "Registra peso".';
+  static const pochiGiorni =
+      'Servono almeno 7 giorni di check-in per confrontare le settimane.';
+  static const senzaCommenti = 'Nessun commento del nutrizionista per ora.';
+  static const aggiornamentoFallito =
+      'Aggiornamento non riuscito: vedi gli ultimi dati scaricati.';
+  static const storico = 'Storico dei check-in';
+}
+
+/// Dati letti per la sezione (una lettura per ogni repository).
+class _Dati {
+  const _Dati({
+    required this.pesi,
+    required this.giorni,
+    required this.commenti,
+    required this.piano,
+    required this.inizioPiano,
+  });
+
+  final List<MisuraPeso> pesi;
+  final List<GiornoStorico> giorni;
+  final List<CommentoRecente> commenti;
+  final PianoAlimentare? piano;
+  final DateTime? inizioPiano;
+}
+
+/// Sezione Andamento (UC_GM_1, UC_GM_2, SC_GM_1, SC_GM_2, RF_GM_1, RF_GM_2,
+/// RF_GM_4, NP_1_PAZ).
+///
+/// Riepilogo (peso attuale e variazione dall'inizio, aderenza dell'ultima
+/// settimana rispetto alla precedente, ultimi commenti), "Registra peso",
+/// grafici di peso e aderenza con il periodo, e accesso allo storico.
+///
+/// Con [pazienteId] è la stessa schermata per il **nutrizionista**, che la
+/// apre dall'elenco pazienti e registra il peso durante la visita (RF_GM_1):
+/// cambia solo l'intestazione e manca la voce Storico (è del paziente).
+class AndamentoPage extends StatefulWidget {
+  const AndamentoPage({
+    super.key,
+    required this.dip,
+    this.pazienteId,
+    this.nomePaziente,
+    this.adesso = DateTime.now,
+  });
+
+  final Dipendenze dip;
+
+  /// `null` = il paziente collegato (sezione della sua app).
+  final String? pazienteId;
+  final String? nomePaziente;
+  final DateTime Function() adesso;
+
+  bool get perNutrizionista => pazienteId != null;
+
+  @override
+  State<AndamentoPage> createState() => _AndamentoPageState();
+}
+
+class _AndamentoPageState extends State<AndamentoPage> {
+  String? _pazienteId;
+  _Dati? _dati;
+  Object? _errore;
+  PeriodoGrafico _periodo = PeriodoGrafico.quattroSettimane;
+  int _richiesta = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pazienteId = widget.pazienteId;
+    // Nuovi check-in, pesi o piani: la sezione si aggiorna da sola.
+    widget.dip.misure.addListener(_aggiornaInSilenzio);
+    widget.dip.checkIn.addListener(_aggiornaInSilenzio);
+    widget.dip.piani.addListener(_aggiornaInSilenzio);
+    _carica();
+  }
+
+  @override
+  void dispose() {
+    widget.dip.misure.removeListener(_aggiornaInSilenzio);
+    widget.dip.checkIn.removeListener(_aggiornaInSilenzio);
+    widget.dip.piani.removeListener(_aggiornaInSilenzio);
+    super.dispose();
+  }
+
+  void _aggiornaInSilenzio() => unawaited(_carica());
+
+  DateTime get _oggi => soloData(widget.adesso());
+
+  Future<void> _carica() async {
+    final numero = ++_richiesta;
+    if (_dati == null && _errore != null) setState(() => _errore = null);
+    final dip = widget.dip;
+    try {
+      final id = _pazienteId ?? await dip.collegamento.mioPazienteId();
+      _Dati dati;
+      if (id == null) {
+        dati = const _Dati(
+          pesi: [],
+          giorni: [],
+          commenti: [],
+          piano: null,
+          inizioPiano: null,
+        );
+      } else {
+        final r = await Future.wait<Object?>([
+          dip.misure.pesi(id),
+          dip.piani.versioni(id),
+          dip.piani.corrente(id),
+          dip.checkIn.ultimiCommenti(id),
+        ]);
+        final versioni = r[1] as List<VersionePiano>;
+        final inizi = [
+          for (final v in versioni)
+            if (v.dataInizio != null) soloData(v.dataInizio!),
+        ]..sort();
+        final inizioPiano = inizi.isEmpty ? null : inizi.first;
+        // Check-in dell'ultimo anno (una lettura): il periodo dei grafici
+        // poi filtra solo, senza altre richieste.
+        final dal = _oggi.subtract(const Duration(days: 365));
+        final giorni = await dip.checkIn.giorni(id, dal: dal, al: _oggi);
+        dati = _Dati(
+          pesi: r[0] as List<MisuraPeso>,
+          giorni: giorni,
+          commenti: r[3] as List<CommentoRecente>,
+          piano: r[2] as PianoAlimentare?,
+          inizioPiano: inizioPiano,
+        );
+      }
+      if (!mounted || numero != _richiesta) return;
+      setState(() {
+        _pazienteId = id;
+        _dati = dati;
+        _errore = null;
+      });
+    } catch (e) {
+      if (!mounted || numero != _richiesta) return;
+      if (_dati != null) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text(TestiAndamento.aggiornamentoFallito)),
+          );
+      } else {
+        setState(() => _errore = e);
+      }
+    }
+  }
+
+  Future<void> _registraPeso() async {
+    final id = _pazienteId;
+    if (id == null) return;
+    final salvata = await registraPeso(
+      context,
+      repository: widget.dip.misure,
+      pazienteId: id,
+      adesso: widget.adesso(),
+    );
+    if (salvata == null || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Peso salvato: ${formattaValore(salvata.valoreKg)} kg.',
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SegnapostoPage(
-      titolo: Testi.andamento,
-      sottotitolo: 'Peso, aderenza e commenti',
-      icona: Icons.show_chart,
-      descrizione: 'Qui vedrai peso, aderenza della settimana e commenti del nutrizionista (UC_GM_1, UC_GM_2, UC_GC_2).',
-      // Lo storico dei check-in è già disponibile (UC_GD_3).
-      contenutoExtra: OutlinedButton.icon(
-        key: const Key('apri-storico'),
-        onPressed: () => context.push(Rotte.pazienteStorico),
-        icon: const Icon(Icons.history),
-        label: const Text('Storico dei check-in'),
-      ),
-      azioni: [
-        IconButton(
-          tooltip: Testi.profilo,
-          icon: const Icon(Icons.account_circle_outlined),
-          onPressed: () => context.push(Rotte.pazienteProfilo),
-        ),
+    final nome = widget.nomePaziente;
+    return Scaffold(
+      appBar: widget.perNutrizionista
+          ? AppBar(
+              title: Text(nome == null ? 'Andamento' : 'Andamento di $nome'),
+            )
+          : IntestazioneSezione(
+              titolo: Testi.andamento,
+              sottotitolo: TestiAndamento.sottotitolo,
+              azioni: [
+                IconButton(
+                  tooltip: Testi.profilo,
+                  icon: const Icon(Icons.account_circle_outlined),
+                  onPressed: () => context.push(Rotte.pazienteProfilo),
+                ),
+              ],
+            ),
+      body: _corpo(),
+    );
+  }
+
+  Widget _corpo() {
+    final dati = _dati;
+    if (dati == null) {
+      final errore = _errore;
+      if (errore == null) return const CaricamentoView();
+      return ErroreView(
+        messaggio: errore is ErroreOperazione
+            ? errore.messaggio
+            : Testi.erroreRete,
+        onRiprova: _carica,
+      );
+    }
+    final testo = Theme.of(context).textTheme;
+    final ieri = _oggi.subtract(const Duration(days: 1));
+    final piano = dati.piano;
+    // Indici giornalieri fino a ieri (oggi è ancora in corso), con la
+    // funzione unica di aderenza.
+    // Inizio del percorso: il primo tra inizio del piano, primo check-in e
+    // primo peso.
+    final primoCheckIn = dati.giorni.isEmpty
+        ? null
+        : dati.giorni
+              .map((g) => g.data)
+              .reduce((a, b) => a.isBefore(b) ? a : b);
+    final inizioPeso = dati.pesi.isEmpty ? null : dati.pesi.first.data;
+    final inizioTutto = [
+      ?dati.inizioPiano,
+      ?primoCheckIn,
+      ?inizioPeso,
+    ].fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
+    final dalIndici = [
+      ?dati.inizioPiano,
+      ?primoCheckIn,
+      _oggi.subtract(const Duration(days: 14)),
+    ].reduce((a, b) => a.isBefore(b) ? a : b);
+    final indici = indiciGiornalieri(
+      giorni: dati.giorni,
+      dal: dalIndici,
+      al: ieri,
+      inizioPiano: dati.inizioPiano,
+      pastiPrevisti: (g) => [
+        for (final p in piano?.giorno(g)?.pasti ?? const <PastoPiano>[])
+          p.chiave,
       ],
+    );
+    final confronto = confrontoSettimane(indici, _oggi);
+    final giorniDati = giorniConCheckIn(dati.giorni);
+    final dal = _periodo.dal(_oggi, inizio: inizioTutto);
+    final settimane = aderenzaSettimanale(
+      indici,
+      dal: dal.isAfter(ieri) ? ieri : dal,
+      al: ieri,
+    );
+    return RefreshIndicator(
+      onRefresh: _carica,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          _Riepilogo(
+            variazione: variazionePeso(dati.pesi),
+            confronto: confronto,
+            giorniDati: giorniDati,
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const Key('registra-peso'),
+            onPressed: _pazienteId == null ? null : _registraPeso,
+            icon: const Icon(Icons.monitor_weight_outlined),
+            label: const Text('Registra peso'),
+          ),
+          const SizedBox(height: 16),
+          SelettorePillole<PeriodoGrafico>(
+            opzioni: [
+              for (final p in PeriodoGrafico.values)
+                OpzioneSelettore(p, p.etichetta),
+            ],
+            selezionato: _periodo,
+            onCambiato: (p) => setState(() => _periodo = p),
+          ),
+          const SizedBox(height: 12),
+          _CardGrafico(
+            titolo: 'Peso',
+            child: GraficoPeso(misure: dati.pesi, dal: dal, al: _oggi),
+          ),
+          const SizedBox(height: 12),
+          _CardGrafico(
+            titolo: 'Aderenza per settimana',
+            child: GraficoAderenza(
+              settimane: settimane,
+              giorniConDati: giorniDati,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _CardGrafico(
+            titolo: 'Ultimi commenti',
+            child: dati.commenti.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      TestiAndamento.senzaCommenti,
+                      style: testo.bodyMedium?.copyWith(
+                        color: context.colori.testoSecondario,
+                      ),
+                    ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final m in dati.commenti) _RigaCommento(commento: m),
+                    ],
+                  ),
+          ),
+          if (!widget.perNutrizionista) ...[
+            const SizedBox(height: 12),
+            Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                key: const Key('apri-storico'),
+                leading: const Icon(Icons.history),
+                title: const Text(TestiAndamento.storico),
+                subtitle: const Text('Come sono andati i giorni passati'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(Rotte.pazienteStorico),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Card del riepilogo (RF_GM_4): peso e confronto delle settimane.
+class _Riepilogo extends StatelessWidget {
+  const _Riepilogo({
+    required this.variazione,
+    required this.confronto,
+    required this.giorniDati,
+  });
+
+  final VariazionePeso? variazione;
+  final ConfrontoAderenza confronto;
+  final int giorniDati;
+
+  @override
+  Widget build(BuildContext context) {
+    final testo = Theme.of(context).textTheme;
+    final c = context.colori;
+    final v = variazione;
+    final ultima = confronto.ultima;
+    final tendenza = confronto.tendenza;
+    final d = confronto.differenzaPunti;
+    final (icona, colore) = switch (tendenza) {
+      Tendenza.meglio => (Icons.trending_up, c.semaforoVerde),
+      Tendenza.peggio => (Icons.trending_down, c.semaforoRosso),
+      Tendenza.stabile => (Icons.trending_flat, c.testoSecondario),
+      null => (Icons.remove, c.testoSecondario),
+    };
+    return Card(
+      key: const Key('riepilogo-andamento'),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Peso attuale', style: testo.labelLarge),
+            if (v == null)
+              Text(
+                TestiAndamento.senzaPeso,
+                style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
+              )
+            else ...[
+              Text(
+                '${formattaValore(v.attuale.valoreKg)} kg',
+                key: const Key('peso-attuale'),
+                style: testo.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                v.sola
+                    ? 'Prima misura, del ${FormatoData.breve(v.attuale.data)}'
+                    : '${v.differenzaKg > 0 ? '+' : ''}'
+                          '${formattaValore(v.differenzaKg)} kg dall\'inizio '
+                          '(dal ${FormatoData.breve(v.iniziale.data)})',
+                key: const Key('variazione-peso'),
+                style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
+              ),
+            ],
+            const Divider(height: 24),
+            Text('Aderenza dell\'ultima settimana', style: testo.labelLarge),
+            if (ultima == null)
+              Text(
+                TestiAndamento.pochiGiorni,
+                style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
+              )
+            else ...[
+              Row(
+                children: [
+                  Text(
+                    '${(ultima * 100).round()}%',
+                    key: const Key('aderenza-ultima'),
+                    style: testo.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(icona, color: colore),
+                ],
+              ),
+              Text(
+                giorniDati < 7 || d == null
+                    ? TestiAndamento.pochiGiorni
+                    : '${d > 0 ? '+' : ''}$d punti rispetto alla settimana '
+                          'precedente (${(confronto.precedente! * 100).round()}%)',
+                key: const Key('confronto-settimane'),
+                style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Card con titolo che contiene un grafico o un elenco.
+class _CardGrafico extends StatelessWidget {
+  const _CardGrafico({required this.titolo, required this.child});
+
+  final String titolo;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(titolo, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 12),
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RigaCommento extends StatelessWidget {
+  const _RigaCommento({required this.commento});
+
+  final CommentoRecente commento;
+
+  @override
+  Widget build(BuildContext context) {
+    final testo = Theme.of(context).textTheme;
+    final c = context.colori;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.chat_bubble_outline, size: 18, color: c.primario),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  [
+                    FormatoData.compatta(commento.dataPasto),
+                    ?commento.tipo?.etichetta,
+                  ].join(' · '),
+                  style: testo.bodySmall?.copyWith(color: c.testoSecondario),
+                ),
+                Text(commento.testo, style: testo.bodyMedium),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

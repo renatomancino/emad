@@ -79,3 +79,21 @@ class PaginaStorico {
   /// `true` se prima di [dal] ci sono ancora check-in o pasti extra.
   final bool altri;
 }
+
+/// Un commento recente del nutrizionista con il pasto a cui si riferisce
+/// (riepilogo della sezione Andamento, RF_GM_4).
+class CommentoRecente {
+  const CommentoRecente({
+    required this.testo,
+    required this.creatoIl,
+    required this.dataPasto,
+    this.tipo,
+  });
+
+  final String testo;
+  final DateTime creatoIl;
+
+  /// Giorno del check-in commentato.
+  final DateTime dataPasto;
+  final TipoPasto? tipo;
+}

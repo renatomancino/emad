@@ -31,6 +31,11 @@ abstract final class Rotte {
   static String nutObiettivi(String pazienteId) =>
       '/nutrizionista/pazienti/$pazienteId/obiettivi';
 
+  /// Andamento di un paziente: grafici e peso registrato in visita
+  /// (UC_GM_1, UC_GM_2).
+  static String nutAndamento(String pazienteId) =>
+      '/nutrizionista/pazienti/$pazienteId/andamento';
+
   /// Editor del piano alimentare di un paziente (UC_GP_1).
   static String nutPiano(String pazienteId) =>
       '/nutrizionista/pazienti/$pazienteId/piano';

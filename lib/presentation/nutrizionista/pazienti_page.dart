@@ -214,6 +214,19 @@ class _PazientiPageState extends State<PazientiPage> {
                   },
                 ),
                 const SizedBox(height: 8),
+                // Andamento: grafici e peso registrato durante la visita
+                // (UC_GM_1, RF_GM_1); il dettaglio completo è della scheda
+                // del dettaglio paziente.
+                FilledButton.tonalIcon(
+                  key: const Key('apri-andamento'),
+                  icon: const Icon(Icons.show_chart),
+                  label: const Text('Andamento e peso'),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    router.push(Rotte.nutAndamento(p.id), extra: p.nome);
+                  },
+                ),
+                const SizedBox(height: 8),
               ],
               if (p.stato == StatoPaziente.attivo)
                 OutlinedButton.icon(
@@ -244,7 +257,7 @@ class _PazientiPageState extends State<PazientiPage> {
                 ),
               const SizedBox(height: 8),
               Text(
-                'Dettaglio, piano e check-in arrivano nelle prossime schede. '
+                'Il dettaglio con i check-in arriva con la scheda del dettaglio paziente. '
                 'Un paziente collegato non si elimina mai.',
                 style: TextStyle(color: context.colori.testoSecondario),
               ),

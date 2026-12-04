@@ -199,16 +199,30 @@ class CheckInRepositoryFinto extends CheckInRepository {
   }
 
   @override
-  Future<PaginaStorico> storico(
+  Future<PaginaStorico> storico(String pazienteId, {required DateTime al}) =>
+      _periodo(
+        pazienteId,
+        soloData(
+          al,
+        ).subtract(const Duration(days: CheckInRepository.giorniPerPagina - 1)),
+        soloData(al),
+      );
+
+  @override
+  Future<List<GiornoStorico>> giorni(
     String pazienteId, {
+    required DateTime dal,
     required DateTime al,
-  }) async {
+  }) async => (await _periodo(pazienteId, soloData(dal), soloData(al))).giorni;
+
+  /// Giorni con dati tra [inizio] e [fine] compresi.
+  Future<PaginaStorico> _periodo(
+    String pazienteId,
+    DateTime inizio,
+    DateTime fine,
+  ) async {
     if (ritardo > Duration.zero) await Future<void>.delayed(ritardo);
     _controlla();
-    final fine = soloData(al);
-    final inizio = fine.subtract(
-      const Duration(days: CheckInRepository.giorniPerPagina - 1),
-    );
     bool nelPeriodo(DateTime d) =>
         !soloData(d).isBefore(inizio) && !soloData(d).isAfter(fine);
     final checkIn = righeDi(pazienteId).where((c) => nelPeriodo(c.data));
@@ -260,5 +274,24 @@ class CheckInRepositoryFinto extends CheckInRepository {
         righeDi(pazienteId).any((c) => soloData(c.data).isBefore(inizio)) ||
         extraDi(pazienteId).any((e) => e.data.isBefore(inizio));
     return PaginaStorico(giorni: giorni, dal: inizio, al: fine, altri: altri);
+  }
+
+  @override
+  Future<List<CommentoRecente>> ultimiCommenti(
+    String pazienteId, {
+    int limite = 3,
+  }) async {
+    _controlla();
+    final tutti = <CommentoRecente>[
+      for (final c in righeDi(pazienteId))
+        for (final m in _commenti[c.id] ?? const <CommentoCheckIn>[])
+          CommentoRecente(
+            testo: m.testo,
+            creatoIl: m.creatoIl,
+            dataPasto: soloData(c.data),
+            tipo: piani?.pastoConGiorno(c.pastoId)?.pasto.tipo,
+          ),
+    ]..sort((a, b) => b.creatoIl.compareTo(a.creatoIl));
+    return tutti.take(limite).toList();
   }
 }

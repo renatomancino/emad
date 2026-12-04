@@ -1,4 +1,5 @@
 import '../../domain/modelli/check_in.dart';
+import '../../domain/modelli/misura_peso.dart';
 import '../../domain/modelli/pasto_extra.dart';
 import '../../domain/modelli/piano_alimentare.dart' show TipoPasto;
 import '../../domain/regole/check_in.dart';
@@ -31,13 +32,20 @@ abstract final class CheckInFinti {
     StatoCheckIn.seguito,
   ];
 
-  static Future<void> carica(DipendenzeFinte finte, {DateTime? oggi}) async {
+  /// [quantiGiorni] < [giorni] dà la variante "pochi dati" per provare i
+  /// messaggi della sezione Andamento (`CENATO_DATI_FINTI=pochi`): pochi
+  /// giorni di check-in e un solo peso.
+  static Future<void> carica(
+    DipendenzeFinte finte, {
+    DateTime? oggi,
+    int quantiGiorni = giorni,
+  }) async {
     final piano = await finte.piani.corrente(DietaFinta.pazienteId);
     if (piano == null) return;
     final giorno0 = soloData(oggi ?? DateTime.now());
     final righe = <CheckIn>[];
     var n = 0;
-    for (var d = giorni; d >= 1; d--) {
+    for (var d = quantiGiorni; d >= 1; d--) {
       final data = giorno0.subtract(Duration(days: d));
       final pasti = piano.giorno(data.weekday)?.pasti ?? const [];
       for (var i = 0; i < pasti.length; i++) {
@@ -91,6 +99,22 @@ abstract final class CheckInFinti {
         );
       }
     }
+    // Pesi (RF_GM_1): ogni 5 giorni, in lenta discesa; uno solo con pochi
+    // dati.
+    finte.misure.precarica(DietaFinta.pazienteId, [
+      if (quantiGiorni < giorni)
+        MisuraPeso(
+          data: giorno0.subtract(const Duration(days: 2)),
+          valoreKg: 74,
+        )
+      else
+        for (var d = quantiGiorni; d >= 1; d -= 5)
+          MisuraPeso(
+            data: giorno0.subtract(Duration(days: d)),
+            valoreKg: ((74.0 - (quantiGiorni - d) * 0.06) * 10).round() / 10,
+          ),
+    ]);
+    if (quantiGiorni < giorni) return;
     // Qualche pasto extra (RF_GD_6), fuori dal punteggio.
     finte.checkIn.precaricaExtra(DietaFinta.pazienteId, [
       for (final d in const [2, 6, 13, 20, 27])

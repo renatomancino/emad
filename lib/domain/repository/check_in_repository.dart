@@ -34,4 +34,19 @@ abstract class CheckInRepository extends ChangeNotifier {
   /// pasti extra negli ultimi [giorniPerPagina] giorni fino ad [al] compreso,
   /// dal più recente, con i commenti del nutrizionista. Sola lettura.
   Future<PaginaStorico> storico(String pazienteId, {required DateTime al});
+
+  /// I giorni con check-in o pasti extra tra [dal] e [al] compresi, dal più
+  /// recente (sezione Andamento: aderenza del periodo, RF_GM_2, RF_GM_4).
+  Future<List<GiornoStorico>> giorni(
+    String pazienteId, {
+    required DateTime dal,
+    required DateTime al,
+  });
+
+  /// Gli ultimi [limite] commenti del nutrizionista sui check-in del
+  /// paziente, dal più recente (RF_GM_4).
+  Future<List<CommentoRecente>> ultimiCommenti(
+    String pazienteId, {
+    int limite = 3,
+  });
 }
