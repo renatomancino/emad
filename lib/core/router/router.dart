@@ -26,7 +26,9 @@ import '../../presentation/paziente/andamento_page.dart';
 import '../../presentation/paziente/collegamento_page.dart';
 import '../../presentation/paziente/dieta_page.dart';
 import '../../presentation/paziente/oggi_page.dart';
+import '../../presentation/comuni/notifiche_page.dart';
 import '../../presentation/paziente/commenti_page.dart';
+import '../../presentation/paziente/promemoria_page.dart';
 import '../../presentation/paziente/storico_page.dart';
 import '../../presentation/paziente/paziente_shell.dart';
 import '../../presentation/paziente/visite_page.dart';
@@ -195,6 +197,19 @@ GoRouter creaRouter(Dipendenze dip) {
         builder: (context, stato) =>
             ProfiloPage(dip: dip, mostraIndietro: true),
       ),
+      GoRoute(
+        path: Rotte.pazienteNotifiche,
+        builder: (context, stato) => NotifichePage(repository: dip.notifiche),
+      ),
+      GoRoute(
+        path: Rotte.pazientePromemoria,
+        builder: (context, stato) => PromemoriaPage(dip: dip),
+      ),
+      GoRoute(
+        path: Rotte.nutNotifiche,
+        builder: (context, stato) =>
+            NotifichePage(repository: dip.notifiche, perNutrizionista: true),
+      ),
 
       // ------------------------------------------------ nutrizionista
       GoRoute(
@@ -203,7 +218,7 @@ GoRouter creaRouter(Dipendenze dip) {
       ),
       StatefulShellRoute(
         builder: (context, stato, navigazione) =>
-            NutrizionistaShell(navigazione: navigazione),
+            NutrizionistaShell(navigazione: navigazione, dip: dip),
         navigatorContainerBuilder: _schedeConDissolvenza,
         branches: [
           StatefulShellBranch(

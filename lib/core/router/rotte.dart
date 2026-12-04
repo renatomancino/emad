@@ -26,6 +26,11 @@ abstract final class Rotte {
   static const pazienteProfilo = '/paziente/profilo';
   static const pazienteCollegamento = '/paziente/collegamento';
 
+  /// Elenco notifiche (campanella, UC_GN_1) e impostazione dei promemoria
+  /// (UC_GN_2).
+  static const pazienteNotifiche = '/paziente/notifiche';
+  static const pazientePromemoria = '/paziente/promemoria';
+
   // Nutrizionista
   static const nutPazienti = '/nutrizionista/pazienti';
   static const nutInvito = '/nutrizionista/pazienti/invito';
@@ -49,6 +54,9 @@ abstract final class Rotte {
   static const nutCalendario = '/nutrizionista/calendario';
   static const nutDisponibilita = '/nutrizionista/disponibilita';
   static const nutProfilo = '/nutrizionista/profilo';
+
+  /// Elenco notifiche del nutrizionista (avvisi di inattività, RF_GN_3).
+  static const nutNotifiche = '/nutrizionista/notifiche';
   static const nutAlimenti = '/nutrizionista/profilo/alimenti';
   static const nutAlimentoNuovo = '/nutrizionista/profilo/alimenti/nuovo';
 

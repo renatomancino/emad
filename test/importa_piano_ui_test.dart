@@ -309,6 +309,8 @@ void main() {
         checkIn: d.checkIn,
         misure: d.misure,
         commenti: d.commenti,
+        notifiche: d.notifiche,
+        promemoria: d.promemoria,
         fileCsv: d.fileCsv,
       ),
     );

@@ -8,6 +8,7 @@ import '../../domain/modelli/dashboard.dart';
 import '../../domain/modelli/paziente.dart';
 import '../../domain/modelli/piano.dart';
 import '../../domain/repository/pazienti_repository.dart';
+import '../comuni/campanella.dart';
 import '../comuni/errore_limite_dialog.dart';
 import '../comuni/componenti.dart';
 import '../comuni/formato_data.dart';
@@ -187,9 +188,15 @@ class _PazientiPageState extends State<PazientiPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const IntestazioneSezione(
+      appBar: IntestazioneSezione(
         titolo: 'Pazienti',
         sottotitolo: 'Elenco, filtri e inviti',
+        azioni: [
+          Campanella(
+            repository: widget.dip.notifiche,
+            rotta: Rotte.nutNotifiche,
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _caricamento ? null : _invita,

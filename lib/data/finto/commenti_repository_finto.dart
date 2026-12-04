@@ -21,6 +21,9 @@ class CommentiRepositoryFinto extends CommentiRepository {
   /// Notifiche "nuovo commento" create (RF_GN_6): paziente e check-in.
   final List<({String pazienteId, String checkInId})> notifiche = [];
 
+  /// Come il trigger della migrazione 012: riga in `notifiche` (RF_GN_6).
+  void Function(String pazienteId, String checkInId)? alNuovoCommento;
+
   DateTime Function() get adesso => checkIn.adesso;
 
   void _controlla() {
@@ -56,6 +59,7 @@ class CommentiRepositoryFinto extends CommentiRepository {
     }
     final c = checkIn.commenta(checkInId, testo.trim(), il: adesso());
     notifiche.add((pazienteId: pazienteId, checkInId: checkInId));
+    alNuovoCommento?.call(pazienteId, checkInId);
     checkIn.avvisa();
     notifyListeners();
     return c;

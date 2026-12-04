@@ -13,6 +13,7 @@ import '../../domain/modelli/storico.dart';
 import '../../domain/regole/andamento.dart';
 import '../../domain/regole/check_in.dart' show soloData;
 import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
+import '../comuni/campanella.dart';
 import '../comuni/commento_view.dart';
 import '../comuni/componenti.dart';
 import '../comuni/formato_data.dart';
@@ -224,6 +225,10 @@ class _AndamentoPageState extends State<AndamentoPage> {
               titolo: Testi.andamento,
               sottotitolo: TestiAndamento.sottotitolo,
               azioni: [
+                Campanella(
+                  repository: widget.dip.notifiche,
+                  rotta: Rotte.pazienteNotifiche,
+                ),
                 IconButton(
                   tooltip: Testi.profilo,
                   icon: const Icon(Icons.account_circle_outlined),

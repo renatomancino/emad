@@ -20,6 +20,10 @@ class PianiRepositoryFinto extends PianiRepository {
   /// Numero di salvataggi andati a buon fine.
   int salvataggi = 0;
 
+  /// Come il trigger della migrazione 014: notifica "nuovo piano" al
+  /// paziente (RF_GN_6).
+  void Function(String pazienteId)? alNuovoPiano;
+
   void _controlla() {
     if (nonRaggiungibile) {
       throw const ErroreOperazione(
@@ -156,6 +160,7 @@ class PianiRepositoryFinto extends PianiRepository {
       creatoIl: DateTime.now(),
     );
     lista.add(nuova);
+    alNuovoPiano?.call(pazienteId);
     notifyListeners();
     return nuova;
   }

@@ -310,8 +310,11 @@ begin
                              case when stato = 'fuori_piano' then etichette[1 + d % 4] end);
       if d = 1 and m = 4 then ci_sara_pizza := ci; end if;
 
-      -- Paolo → ROSSO: molti pasti saltati o non registrati.
+      -- Paolo → ROSSO: molti pasti saltati o non registrati, e nessun
+      -- check-in negli ultimi 3 giorni (avviso di inattività a Giulia,
+      -- RF_GN_3, soglia 3 giorni).
       stato := case
+        when d < 4 then null
         when m = 1 and d % 2 = 0 then 'seguito'
         when m = 3 then 'saltato'
         when m = 4 and d % 3 = 0 then 'fuori_piano'
@@ -319,7 +322,7 @@ begin
         else null end;    -- null = pasto non registrato (vale 0)
       if stato is not null then
         ci := pg_temp.check_in(paolo, dt, pasti[m], stato, case when stato = 'fuori_piano' then 'ristorante' end);
-        if d = 2 and m = 3 then ci_paolo_pranzo := ci; end if;
+        if d = 4 and m = 3 then ci_paolo_pranzo := ci; end if;
       end if;
 
       -- Anna (paziente di Elena): costante.

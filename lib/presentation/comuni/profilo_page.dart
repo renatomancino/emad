@@ -188,6 +188,8 @@ class _ProfiloPageState extends State<ProfiloPage> {
     if (!await _conferma(Testi.esci, Testi.esciConferma, Testi.esci)) return;
     setState(() => _inCorso = true);
     try {
+      // Niente promemoria per un account che non è più sul telefono.
+      await widget.dip.promemoria.annullaTutti();
       // Il router torna da solo alla schermata di accesso.
       await _auth.esci();
     } on ErroreAuth catch (e) {
@@ -275,13 +277,19 @@ class _ProfiloPageState extends State<ProfiloPage> {
                   const SizedBox(height: 16),
                   AbbonamentoView(repository: widget.dip.abbonamento),
                 ] else ...[
-                  const RigaElenco(
-                    leading: IconaTonale(
+                  RigaElenco(
+                    key: const Key('apri-promemoria'),
+                    leading: const IconaTonale(
                       icona: Icons.notifications_none,
                       dimensione: 40,
                     ),
-                    titolo: 'Promemoria dei pasti',
-                    sottotitolo: 'In arrivo (UC_GN_2)',
+                    titolo: 'Promemoria',
+                    sottotitolo: 'Pasti e visite: attivali o disattivali',
+                    trailing: Icon(
+                      Icons.chevron_right,
+                      color: context.colori.testoSecondario,
+                    ),
+                    onTap: () => context.push(Rotte.pazientePromemoria),
                   ),
                   if (_auth.collegato) ...[
                     const SizedBox(height: 16),
