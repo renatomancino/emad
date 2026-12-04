@@ -1,4 +1,6 @@
 import '../../domain/modelli/check_in.dart';
+import '../../domain/modelli/pasto_extra.dart';
+import '../../domain/modelli/piano_alimentare.dart' show TipoPasto;
 import '../../domain/regole/check_in.dart';
 import 'dieta_finta.dart';
 import 'dipendenze_finte.dart';
@@ -69,5 +71,15 @@ abstract final class CheckInFinti {
       }
     }
     finte.checkIn.precarica(DietaFinta.pazienteId, righe);
+    // Qualche pasto extra (RF_GD_6), fuori dal punteggio.
+    finte.checkIn.precaricaExtra(DietaFinta.pazienteId, [
+      for (final d in const [2, 6, 13, 20, 27])
+        PastoExtra(
+          data: giorno0.subtract(Duration(days: d)),
+          tipo: d.isEven ? TipoPasto.merenda : TipoPasto.spuntino,
+          etichetta: d.isEven ? 'Dolce' : 'Aperitivo',
+          nota: d == 6 ? 'Compleanno di un collega' : null,
+        ),
+    ]);
   }
 }

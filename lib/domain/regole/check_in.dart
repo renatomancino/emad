@@ -66,3 +66,15 @@ String? pulisciNota(String? testo) {
   final t = testo?.trim() ?? '';
   return t.isEmpty ? null : t;
 }
+
+/// Controlla un pasto extra prima di inviarlo (UC_GD_2): serve un'etichetta
+/// o una nota (come il vincolo `pasti_extra_descritto`).
+String? validaPastoExtra({String? etichetta, String? nota}) {
+  if (pulisciNota(etichetta) == null && pulisciNota(nota) == null) {
+    return 'Scegli un\'etichetta o scrivi una nota breve.';
+  }
+  if ((nota ?? '').length > lunghezzaMassimaNota) {
+    return 'La nota può avere al massimo $lunghezzaMassimaNota caratteri.';
+  }
+  return null;
+}

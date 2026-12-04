@@ -26,3 +26,14 @@ Provato sull'emulatore Android il 04/12/2026: passi 1–5 e 8.
 ## Con Supabase
 
 Il check-in di un paziente reale va provato con un piano assegnato. Attenzione: tra mezzanotte e l'una il database può rifiutare il check-in di oggi (D45).
+
+## Pasto extra e fuori piano rapido
+
+| # | Cosa fai | Atteso |
+|---|---|---|
+| 9 | In fondo alla sezione: **Pasto extra** | Foglio con tipo già scelto secondo l'ora, etichette rapide, nota facoltativa (0/140) |
+| 10 | Tocca **Aperitivo** → **Salva** | (con rete instabile) "Pasto extra non salvato…" con Riprova, il foglio resta aperto con l'etichetta scelta |
+| 11 | **Riprova** | "Pasto extra salvato."; in fondo "Pasti extra: Pranzo · Aperitivo — Non contano nell'aderenza"; il riepilogo dei pasti non cambia |
+| 12 | Un pasto → **Fuori piano** → **Pizza** → **Salva** | Il pasto mostra "Fuori piano" e sotto "Pizza" |
+
+Provato sull'emulatore Android il 04/12/2026: passi 9–12.
