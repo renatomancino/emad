@@ -6,6 +6,7 @@ import '../domain/modelli/notifica.dart';
 import '../domain/modelli/piano_alimentare.dart';
 import '../domain/regole/check_in.dart' show soloData;
 import '../domain/regole/notifiche.dart';
+import '../domain/repository/promemoria_locali.dart';
 
 /// Tiene allineate le notifiche del telefono con i dati (UC_GN_1, SC_GN_1):
 /// si chiama all'apertura dell'app, al ritorno in primo piano, quando cambia
@@ -100,7 +101,11 @@ class AggiornaNotifiche {
   }
 
   /// Avvisi nuovi della tabella `notifiche` -> notifica locale, una volta.
+  /// Senza permesso non si segna nulla come consegnato: restano
+  /// 'programmata' e arrivano sul telefono appena il permesso c'è (la
+  /// campanella li mostra comunque).
   Future<void> _consegna() async {
+    if (await dip.promemoria.permesso() != PermessoNotifiche.concesso) return;
     final nuove = await dip.notifiche.daConsegnare();
     if (nuove.isEmpty) return;
     for (final (i, n) in nuove.indexed) {

@@ -58,6 +58,11 @@ const _reteFinta = String.fromEnvironment('CENATO_RETE_FINTA');
 /// sezione Andamento (docs/prova-andamento.md).
 const _datiFinti = String.fromEnvironment('CENATO_DATI_FINTI');
 
+/// Solo con i dati finti: `--dart-define=CENATO_NOTIFICHE_VERE=si` usa le
+/// notifiche locali vere del telefono (permesso, promemoria, avvisi) invece
+/// di quelle finte che non mostrano nulla (docs/notifiche.md).
+const _notificheVere = String.fromEnvironment('CENATO_NOTIFICHE_VERE');
+
 /// Punto di ingresso: legge `.env`, inizializza Supabase e avvia l'app.
 /// Se la configurazione non è valida mostra un messaggio chiaro invece
 /// di chiudersi (RNF_A_2).
@@ -67,6 +72,7 @@ Future<void> main() async {
   if (_ruoloFinto.isNotEmpty) {
     final ruolo = Ruolo.daDb(_ruoloFinto);
     final finte = DipendenzeFinte(ruolo: ruolo);
+    if (_notificheVere == 'si') finte.promemoriaVere = NotificheService();
     // I dati di prova della Dieta si caricano solo qui, non in
     // DipendenzeFinte: i test partono sempre senza piani.
     if (ruolo == Ruolo.paziente) {

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:cenato/core/tema/tema.dart';
 import 'package:cenato/data/aggiorna_notifiche.dart';
+import 'package:cenato/data/finto/dashboard_finta.dart';
 import 'package:cenato/data/finto/dieta_finta.dart';
 import 'package:cenato/data/finto/dipendenze_finte.dart';
 import 'package:cenato/domain/modelli/check_in.dart';
@@ -311,13 +312,37 @@ void main() {
       expect(locali.programmati, isEmpty);
     });
 
-    test('permesso negato: si programma comunque, nessun errore', () async {
-      final finte = DipendenzeFinte(ruolo: Ruolo.paziente);
-      await DietaFinta.carica(finte);
-      finte.promemoria.stato = PermessoNotifiche.negato;
-      await AggiornaNotifiche(finte.dip).paziente();
-      expect(finte.promemoria.programmati, isNotEmpty);
-    });
+    test(
+      'permesso negato: si programma, ma gli avvisi aspettano il permesso',
+      () async {
+        final finte = DipendenzeFinte(ruolo: Ruolo.paziente);
+        await DietaFinta.carica(finte);
+        finte.promemoria.stato = PermessoNotifiche.negato;
+        final agg = AggiornaNotifiche(finte.dip);
+        await agg.paziente();
+        expect(finte.promemoria.programmati, isNotEmpty);
+        // "Nuovo piano" non è segnato come consegnato senza permesso...
+        expect(finte.promemoria.mostrate, isEmpty);
+        expect(await finte.notifiche.daConsegnare(), hasLength(1));
+        // ...e arriva appena il permesso c'è.
+        finte.promemoria.stato = PermessoNotifiche.concesso;
+        await agg.paziente();
+        expect(finte.promemoria.mostrate.single.testo, contains('piano'));
+        expect(await finte.notifiche.daConsegnare(), isEmpty);
+      },
+    );
+
+    test(
+      'dati finti del nutrizionista: avviso di inattività per Paolo',
+      () async {
+        final finte = DipendenzeFinte(ruolo: Ruolo.nutrizionista);
+        await DashboardFinta.carica(finte);
+        await AggiornaNotifiche(finte.dip).nutrizionista();
+        final avvisi = await finte.notifiche.elenco();
+        expect(avvisi.map((n) => n.riferimento['paziente_id']), ['p3']);
+        expect(finte.promemoria.mostrate, hasLength(1));
+      },
+    );
 
     test('senza rete: nessuna eccezione', () async {
       final finte = DipendenzeFinte(ruolo: Ruolo.paziente);

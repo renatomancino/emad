@@ -2,6 +2,7 @@ import '../../core/dipendenze.dart';
 import '../../domain/modelli/notifica.dart';
 import '../../domain/modelli/profilo.dart';
 import '../../domain/repository/file_csv.dart';
+import '../../domain/repository/promemoria_locali.dart';
 import '../dispositivo/file_csv_dispositivo.dart';
 import '../alimenti_repository.dart';
 import 'alimenti_cache_in_memoria.dart';
@@ -81,6 +82,10 @@ class DipendenzeFinte {
   late final CommentiRepositoryFinto commenti;
   late final NotificheRepositoryFinto notifiche;
   final PromemoriaLocaliFinti promemoria = PromemoriaLocaliFinti();
+
+  /// Con `CENATO_NOTIFICHE_VERE` (main.dart) le notifiche locali vere del
+  /// telefono al posto di [promemoria], per provarle con i dati finti.
+  PromemoriaLocali? promemoriaVere;
   late final AlimentiRepositoryImpl alimenti;
 
   /// Servizio online finto: i test ne leggono le chiamate e lo spengono.
@@ -100,7 +105,7 @@ class DipendenzeFinte {
     misure: misure,
     commenti: commenti,
     notifiche: notifiche,
-    promemoria: promemoria,
+    promemoria: promemoriaVere ?? promemoria,
     fileCsv: fileCsv,
   );
 }

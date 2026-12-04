@@ -79,6 +79,25 @@ nella campanella e nel badge.
 
 I promemoria dei pasti e della visita restano comunque locali.
 
+## Provare con i dati finti (senza Supabase)
+
+Con `CENATO_RUOLO_FINTO` le notifiche locali sono finte (non compare nulla
+sul telefono). Per vedere quelle vere:
+
+```
+flutter run --dart-define=CENATO_RUOLO_FINTO=paziente --dart-define=CENATO_NOTIFICHE_VERE=si
+flutter run --dart-define=CENATO_RUOLO_FINTO=nutrizionista --dart-define=CENATO_NOTIFICHE_VERE=si
+```
+
+- Paziente: richiesta del permesso all'avvio, promemoria dei pasti del piano
+  di prova, notifica "Il tuo nutrizionista ha aggiornato il piano" (appena il
+  permesso è concesso), notifica di prova da Profilo > Promemoria.
+- Nutrizionista: Paolo (rosso) non fa check-in da 4 giorni, quindi all'avvio
+  arriva l'avviso di inattività e la campanella di Pazienti segna 1 (come nel
+  seed SQL).
+- Gli avvisi del server si segnano "consegnati" solo se il permesso è
+  concesso: se lo neghi e poi lo concedi, arrivano al ritorno nell'app.
+
 ## Prova sul telefono (thread locale)
 
 1. Applicare `014_notifiche.sql` (dopo 010-013) ed eseguire
