@@ -19,6 +19,9 @@ abstract final class Rotte {
 
   /// Storico dei check-in, dentro Andamento (UC_GD_3, NP_1_PAZ).
   static const pazienteStorico = '/paziente/andamento/storico';
+
+  /// Elenco completo dei commenti del nutrizionista (UC_GC_2, NP_1_PAZ).
+  static const pazienteCommenti = '/paziente/andamento/commenti';
   static const pazienteVisite = '/paziente/visite';
   static const pazienteProfilo = '/paziente/profilo';
   static const pazienteCollegamento = '/paziente/collegamento';

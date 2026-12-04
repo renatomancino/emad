@@ -93,4 +93,28 @@ class CommentiRepositorySupabase extends CommentiRepository {
         notifyListeners();
         return _daRiga(righe.first);
       });
+
+  @override
+  Future<int> nonLetti(String pazienteId) => _chiama(() async {
+    final r = await _db
+        .from('commenti')
+        .select('id, check_in!inner(paziente_id)')
+        .eq('check_in.paziente_id', pazienteId)
+        .isFilter('letto_il', null)
+        .count(CountOption.exact);
+    return r.count;
+  });
+
+  /// RPC `segna_commenti_letti` (migrazione 013): il paziente cambia solo
+  /// `letto_il` dei commenti ai propri check-in.
+  @override
+  Future<int> segnaLetti(String pazienteId) => _chiama(() async {
+    final n = await _db.rpc(
+      'segna_commenti_letti',
+      params: {'p_paziente_id': pazienteId},
+    );
+    final letti = (n as num?)?.toInt() ?? 0;
+    if (letti > 0) notifyListeners();
+    return letti;
+  });
 }

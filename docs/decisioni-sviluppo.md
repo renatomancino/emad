@@ -455,3 +455,16 @@ Scheda Trello: *[RM] Commento a un check-in (nutrizionista)* (UC_GC_1, SC_GC_1, 
 - **Elenco per paziente**: è `CheckInRepository.ultimiCommenti` (già esistente) e i commenti di ogni check-in arrivano con lo storico; `CommentiRepository` ha solo `crea` e `modifica`.
 - **Rete assente**: il foglio resta aperto con il testo e il pulsante diventa "Riprova". Nei log va solo il codice dell'errore, mai il testo.
 - Prova SQL locale: `supabase/tests/commenti.sql`, 14 righe OK (anche: un altro nutrizionista e il paziente non possono scrivere, 501 caratteri rifiutati, modifica dopo 15 minuti senza effetto, paziente archiviato). Con 011 e 012 applicate anche tutti gli altri test SQL del repository restano verdi.
+
+## Lettura dei commenti (FASE 3, 04/12/2026)
+
+Scheda Trello: *[MC] Lettura dei commenti (paziente)* (UC_GC_2, RF_GC_2, RF_GM_4, RF_GD_8, NP_1_PAZ).
+
+### D56 · Letti all'apertura della schermata Commenti, solo `letto_il` (migrazione 013)
+
+- **Quando diventa letto**: all'apertura della schermata Commenti (voce "Commenti" in Andamento). Nella card "Ultimi commenti" e nello Storico i nuovi sono solo evidenziati ("Nuovo"), così il badge sulla voce Andamento resta finché il paziente non apre l'elenco. In quell'apertura restano evidenziati, alla successiva no. [DA CONFERMARE]
+- **Permesso**: niente UPDATE sulla tabella per il paziente (una policy permetterebbe di toccare anche il testo). La RPC `segna_commenti_letti(p_paziente_id)` (`security definer`) cambia solo `letto_il`, solo dei commenti ai check-in di chi chiama; un altro paziente o il nutrizionista ricevono 42501.
+- **Un solo widget** (`CommentoView`) in Andamento, Storico e Commenti; nel dettaglio paziente del nutrizionista niente "Nuovo" (è lo stato di lettura del paziente).
+- **Badge**: conteggio dei non letti all'avvio, al cambio di sezione, al ritorno in primo piano e dopo "segna letti". Niente Realtime (vedi docs/notifiche.md).
+- Seed: un commento non letto in più per Marco, per mostrare badge ed evidenza in demo.
+- Prova SQL locale: `supabase/tests/commenti_letti.sql`, 9 righe OK.

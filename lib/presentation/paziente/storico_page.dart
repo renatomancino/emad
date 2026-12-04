@@ -9,6 +9,7 @@ import '../../domain/regole/check_in.dart' show soloData;
 import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
 import '../comuni/componenti.dart';
 import '../comuni/controlli.dart';
+import '../comuni/commento_view.dart';
 import '../comuni/formato_data.dart';
 import '../comuni/stati_view.dart';
 import '../nutrizionista/alimenti/ricerca_alimento.dart' show formattaValore;
@@ -454,39 +455,20 @@ class _RigaVoce extends StatelessWidget {
               dettaglio,
               style: testo.bodySmall?.copyWith(color: c.testoSecondario),
             ),
-          for (final m in voce.commenti)
-            Container(
-              key: const Key('commento-storico'),
-              width: double.infinity,
-              margin: const EdgeInsets.only(top: 6),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: c.primarioTonale,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.chat_bubble_outline, size: 18, color: c.primario),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: perNutrizionista
-                                ? 'Tu, ${FormatoData.compatta(m.creatoIl)}: '
-                                : 'Il tuo nutrizionista: ',
-                            style: testo.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          TextSpan(text: m.testo, style: testo.bodyMedium),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+          for (final (i, m) in voce.commenti.indexed)
+            // Più commenti sullo stesso check-in: chiavi distinte tra
+            // fratelli; dentro, quella cercata dai test.
+            KeyedSubtree(
+              key: ValueKey(m.id ?? i),
+              child: CommentoView(
+                key: const Key('commento-storico'),
+                testo: m.testo,
+                autore: perNutrizionista
+                    ? 'Tu, ${FormatoData.compatta(m.creatoIl)}'
+                    : 'Il tuo nutrizionista',
+                // Il nutrizionista non vede "Nuovo": è lo stato di lettura
+                // del paziente.
+                nuovo: !perNutrizionista && m.nonLetto,
               ),
             ),
         ],

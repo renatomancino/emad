@@ -55,6 +55,29 @@ class CheckInRepositoryFinto extends CheckInRepository {
     return nuovo;
   }
 
+  /// Segna letti i commenti dei check-in del paziente (UC_GC_2); restituisce
+  /// quanti erano nuovi.
+  int segnaCommentiLetti(String pazienteId, DateTime il) {
+    var n = 0;
+    for (final c in righeDi(pazienteId)) {
+      final lista = _commenti[c.id];
+      if (lista == null) continue;
+      for (var i = 0; i < lista.length; i++) {
+        if (lista[i].nonLetto) {
+          lista[i] = lista[i].conLettoIl(il);
+          n++;
+        }
+      }
+    }
+    return n;
+  }
+
+  /// Commenti non letti dei check-in del paziente.
+  int commentiNonLetti(String pazienteId) =>
+      [for (final c in righeDi(pazienteId)) ...?_commenti[c.id]]
+          .where((m) => m.nonLetto)
+          .length;
+
   /// `true` se il check-in esiste (per il commento finto).
   bool esisteCheckIn(String checkInId) =>
       _righe.values.any((c) => c.id == checkInId);
@@ -321,19 +344,21 @@ class CheckInRepositoryFinto extends CheckInRepository {
   @override
   Future<List<CommentoRecente>> ultimiCommenti(
     String pazienteId, {
-    int limite = 3,
+    int? limite = 3,
   }) async {
     _controlla();
     final tutti = <CommentoRecente>[
       for (final c in righeDi(pazienteId))
         for (final m in _commenti[c.id] ?? const <CommentoCheckIn>[])
           CommentoRecente(
+            id: m.id,
+            lettoIl: m.lettoIl,
             testo: m.testo,
             creatoIl: m.creatoIl,
             dataPasto: soloData(c.data),
             tipo: piani?.pastoConGiorno(c.pastoId)?.pasto.tipo,
           ),
     ]..sort((a, b) => b.creatoIl.compareTo(a.creatoIl));
-    return tutti.take(limite).toList();
+    return limite == null ? tutti : tutti.take(limite).toList();
   }
 }

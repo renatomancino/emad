@@ -26,6 +26,7 @@ import '../../presentation/paziente/andamento_page.dart';
 import '../../presentation/paziente/collegamento_page.dart';
 import '../../presentation/paziente/dieta_page.dart';
 import '../../presentation/paziente/oggi_page.dart';
+import '../../presentation/paziente/commenti_page.dart';
 import '../../presentation/paziente/storico_page.dart';
 import '../../presentation/paziente/paziente_shell.dart';
 import '../../presentation/paziente/visite_page.dart';
@@ -134,7 +135,7 @@ GoRouter creaRouter(Dipendenze dip) {
       // ------------------------------------------------ paziente
       StatefulShellRoute(
         builder: (context, stato, navigazione) =>
-            PazienteShell(navigazione: navigazione),
+            PazienteShell(navigazione: navigazione, dip: dip),
         navigatorContainerBuilder: _schedeConDissolvenza,
         branches: [
           StatefulShellBranch(
@@ -162,6 +163,10 @@ GoRouter creaRouter(Dipendenze dip) {
                   GoRoute(
                     path: 'storico',
                     builder: (context, stato) => StoricoPage(dip: dip),
+                  ),
+                  GoRoute(
+                    path: 'commenti',
+                    builder: (context, stato) => CommentiPage(dip: dip),
                   ),
                 ],
               ),
