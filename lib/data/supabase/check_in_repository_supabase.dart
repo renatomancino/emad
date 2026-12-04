@@ -183,7 +183,7 @@ class CheckInRepositorySupabase extends CheckInRepository {
           '$_colonne, '
           'pasto:pasti(tipo, orario, giorno_id), '
           'alternativa:alternative(quantita_g, alimento:alimenti(nome)), '
-          'commenti(testo, creato_il)',
+          'commenti(id, testo, creato_il)',
         )
         .eq('paziente_id', pazienteId)
         .gte('data', dataDb(inizio))
@@ -252,8 +252,9 @@ class CheckInRepositorySupabase extends CheckInRepository {
           commenti: [
             for (final m in (r['commenti'] as List? ?? const []))
               CommentoCheckIn(
-                testo: (m as Map)['testo'] as String,
-                creatoIl: DateTime.parse(m['creato_il'] as String),
+                id: (m as Map)['id'] as String?,
+                testo: m['testo'] as String,
+                creatoIl: DateTime.parse(m['creato_il'] as String).toLocal(),
               ),
           ]..sort((a, b) => a.creatoIl.compareTo(b.creatoIl)),
         ),

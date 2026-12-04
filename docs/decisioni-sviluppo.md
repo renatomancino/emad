@@ -441,3 +441,17 @@ Scheda Trello: *[RM] Aderenza per pasto (quale pasto salta di più)* (UC_GM_3, S
 - **Punti deboli**: le 3 caselle con abbastanza dati e media sotto la soglia del verde, dalla peggiore ("Cena del venerdì: 50%").
 - **Interfaccia**: scheda "Per pasto" del dettaglio paziente, periodo 2 / 4 / 8 settimane, percentuale scritta in ogni casella (il colore usa le soglie del semaforo ma non è l'unica informazione), "–" sotto soglia con la spiegazione; tocco su una casella = conteggi per stato e "Apri nel piano". L'editor si apre sul piano, non sul pasto: aprire direttamente il pasto richiede una modifica all'editor, rinviata.
 - **Nessuna funzione SQL**: basta una lettura dei check-in del periodo (già con il tipo di pasto, `CheckInRepository.giorni`), al massimo 8 settimane.
+
+## Commento a un check-in (FASE 3, 04/12/2026)
+
+Scheda Trello: *[RM] Commento a un check-in (nutrizionista)* (UC_GC_1, SC_GC_1, SD_3, RF_GC_1, RF_GN_6). Da confermare con Renato.
+
+### D55 · Commento dal dettaglio, regole anche nel database (migrazione 012)
+
+- Dal dettaglio paziente (scheda Check-in) il tocco su un pasto apre un foglio con stato, etichetta, nota, alternativa e i commenti già scritti con la data; sotto, "Scrivi un commento" con frasi rapide (Ottimo lavoro!, Continua così., Proviamo a cambiare la cena?, Ne parliamo alla prossima visita.) che si aggiungono al testo. Dopo l'invio: avviso "Commento inviato", lo storico si ricarica e il commento compare sotto il check-in ("Tu, data: ...").
+- **Commento sul check-in**, non sul giorno: la tabella `commenti` ha solo `check_in_id` (001) e il RAD (UC_GC_1) parla di check-in. Il commento "sul giorno" della scheda non è implementato. [DA CONFERMARE]
+- **Regole** (`lib/domain/regole/commenti.dart` e migrazione `012_commenti.sql`): testo 1-500 caratteri (il vincolo del database passa da 1000 a 500); modifica di un **proprio** commento entro 15 minuti [DA CONFERMARE] (la policy di update non trova più la riga dopo); si commenta solo un paziente **attivo** del nutrizionista (archiviato in sola lettura, D53); il paziente non ha nessuna policy di insert: non può rispondere, non è una chat.
+- **Notifica** (RF_GN_6): un trigger `security definer` su `commenti` crea la riga in `notifiche` per l'utente del paziente, tipo `commento`, titolo generico "Nuovo commento dal tuo nutrizionista" e riferimento al check-in: **il testo del commento non va nella notifica**. La consegna push resta della scheda Notifiche.
+- **Elenco per paziente**: è `CheckInRepository.ultimiCommenti` (già esistente) e i commenti di ogni check-in arrivano con lo storico; `CommentiRepository` ha solo `crea` e `modifica`.
+- **Rete assente**: il foglio resta aperto con il testo e il pulsante diventa "Riprova". Nei log va solo il codice dell'errore, mai il testo.
+- Prova SQL locale: `supabase/tests/commenti.sql`, 14 righe OK (anche: un altro nutrizionista e il paziente non possono scrivere, 501 caratteri rifiutati, modifica dopo 15 minuti senza effetto, paziente archiviato). Con 011 e 012 applicate anche tutti gli altri test SQL del repository restano verdi.

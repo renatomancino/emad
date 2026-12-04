@@ -20,13 +20,55 @@ class CheckInRepositoryFinto extends CheckInRepository {
   /// Commenti del nutrizionista, per id del check-in.
   final Map<String, List<CommentoCheckIn>> _commenti = {};
 
-  /// Aggiunge un commento del nutrizionista a un check-in (dati di prova e
-  /// test; la scrittura vera è nella scheda Commenti).
-  void commenta(String checkInId, String testo, {DateTime? il}) {
-    (_commenti[checkInId] ??= []).add(
-      CommentoCheckIn(testo: testo, creatoIl: il ?? adesso()),
+  /// Aggiunge un commento del nutrizionista a un check-in (dati di prova,
+  /// test e `CommentiRepositoryFinto`).
+  CommentoCheckIn commenta(String checkInId, String testo, {DateTime? il}) {
+    final c = CommentoCheckIn(
+      id: 'cm-${++_contatore}',
+      testo: testo,
+      creatoIl: il ?? adesso(),
     );
+    (_commenti[checkInId] ??= []).add(c);
+    return c;
   }
+
+  /// Il commento [commentoId] e il check-in a cui appartiene.
+  ({String checkInId, CommentoCheckIn commento})? commento(String commentoId) {
+    for (final e in _commenti.entries) {
+      for (final c in e.value) {
+        if (c.id == commentoId) return (checkInId: e.key, commento: c);
+      }
+    }
+    return null;
+  }
+
+  /// Sostituisce il testo di un commento (stessa data).
+  CommentoCheckIn sostituisciCommento(String commentoId, String testo) {
+    final trovato = commento(commentoId)!;
+    final lista = _commenti[trovato.checkInId]!;
+    final nuovo = CommentoCheckIn(
+      id: commentoId,
+      testo: testo,
+      creatoIl: trovato.commento.creatoIl,
+    );
+    lista[lista.indexOf(trovato.commento)] = nuovo;
+    return nuovo;
+  }
+
+  /// `true` se il check-in esiste (per il commento finto).
+  bool esisteCheckIn(String checkInId) =>
+      _righe.values.any((c) => c.id == checkInId);
+
+  /// Paziente del check-in [checkInId].
+  String? pazienteDelCheckIn(String checkInId) {
+    for (final e in _righe.entries) {
+      if (e.value.id == checkInId) return _pazienteDi[e.key];
+    }
+    return null;
+  }
+
+  /// Avvisa chi legge storico e commenti (dopo un commento finto).
+  void avvisa() => notifyListeners();
 
   /// Orologio usato per la finestra di correzione; i test lo fissano.
   DateTime Function() adesso;

@@ -24,6 +24,7 @@ import '../comuni/stati_view.dart';
 import '../nutrizionista/alimenti/ricerca_alimento.dart' show formattaValore;
 import '../paziente/andamento_page.dart';
 import 'aderenza_per_pasto_view.dart';
+import 'commento_sheet.dart';
 import '../paziente/storico_page.dart';
 
 /// Sezioni del dettaglio paziente (UC_GAD_2, RF_GAD_3); "Per pasto" è
@@ -149,9 +150,20 @@ class _DettaglioPazientePageState extends State<DettaglioPazientePage>
     _avviso('Tocca un check-in per commentarlo.');
   }
 
-  /// Tocco su un check-in: aggancio per la scheda "Commento a un check-in".
-  void _apriCheckIn(VoceStorico voce) {
-    _avviso('I commenti ai check-in arrivano con la scheda Commenti.');
+  /// Generazione dello storico: dopo un commento si ricarica (UC_GC_1).
+  int _versioneStorico = 0;
+
+  /// Tocco su un check-in: dettagli e commento (UC_GC_1, SC_GC_1).
+  Future<void> _apriCheckIn(VoceStorico voce) async {
+    if (voce.checkIn.id == null) return;
+    final salvato = await apriCommentoCheckIn(
+      context,
+      voce: voce,
+      repository: widget.dip.commenti,
+      solaLettura: _archiviato,
+      adesso: widget.adesso,
+    );
+    if (salvato && mounted) setState(() => _versioneStorico++);
   }
 
   Future<void> _esegui(Future<void> Function() azione, String conferma) async {
@@ -281,6 +293,7 @@ class _DettaglioPazientePageState extends State<DettaglioPazientePage>
 
   Widget _sezione(SezioneDettaglio s, RigaDashboard riga) => switch (s) {
     SezioneDettaglio.checkIn => StoricoPage(
+      key: ValueKey('storico-$_versioneStorico'),
       dip: widget.dip,
       pazienteId: widget.pazienteId,
       adesso: widget.adesso,
@@ -514,12 +527,14 @@ class _SezioneCommentiState extends State<_SezioneCommenti> {
   void initState() {
     super.initState();
     widget.dip.checkIn.addListener(_carica);
+    widget.dip.commenti.addListener(_carica);
     _carica();
   }
 
   @override
   void dispose() {
     widget.dip.checkIn.removeListener(_carica);
+    widget.dip.commenti.removeListener(_carica);
     super.dispose();
   }
 
