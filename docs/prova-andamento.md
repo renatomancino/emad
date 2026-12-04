@@ -35,3 +35,5 @@ flutter run --dart-define=CENATO_RUOLO_FINTO=nutrizionista
 Pazienti → Marco → **Andamento e peso** → **Registra peso** → 80 → Salva: "Andamento di Marco", peso 80 kg.
 
 Provato sull'emulatore Android il 04/12/2026: passi 1–3, "pochi dati" e nutrizionista. Con rete instabile (`CENATO_RETE_FINTA=instabile`) il primo salvataggio del peso fallisce con "Riprova".
+
+Prove a schermo aggiunte il 04/12/2026: peso 500 rifiutato ("tra 20 e 300 kg"), seconda misura dello stesso giorno con "Sostituire il peso?" e sostituzione, errore con rete assente e "Riprova". Non provato a schermo: il rifiuto di sostituire un peso inserito da un'altra persona (serve un secondo utente; coperto dai test).

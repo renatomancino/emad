@@ -52,3 +52,20 @@ flutter run --dart-define=CENATO_RUOLO_FINTO=paziente
 | 16 | Tira verso il basso in cima | Si ricarica dall'inizio |
 
 Provato sull'emulatore Android il 04/12/2026: passi 13–15.
+
+## Rete simulata (solo dati finti)
+
+`--dart-define=CENATO_RETE_FINTA=…`:
+
+| Valore | Effetto | Che cosa si prova |
+|---|---|---|
+| `instabile` | Il primo invio di ogni check-in, pasto extra e peso fallisce | Avviso e "Riprova" senza perdere la scelta |
+| `lenta` | Ogni check-in aspetta 3 secondi | Pulsanti disattivati e barra durante il salvataggio, un secondo tocco non invia nulla |
+| `assente` | Check-in, storico e pesi non rispondono per 60 secondi dall'avvio | Pagina di errore con "Riprova" in Oggi e Andamento; dopo 60 s "Riprova" carica |
+| `interrotta` | Tutto funziona per 20 s, poi manca la rete per 60 s | Storico: "tira per aggiornare" senza rete lascia i giorni già visti; riaperto senza rete mostra l'errore e "Riprova" |
+
+## Prove a schermo del 04/12/2026 (emulatore Android)
+
+Provati a schermo: Seguito, Alternativa (solo quelle del piano), Fuori piano con etichetta e con sola nota, Saltato con conferma, Ieri/Oggi, avviso e Riprova con rete instabile, pagina di errore con rete assente e ripresa, pulsanti disattivati durante un salvataggio lento con due tocchi ravvicinati, pasto extra con errore e Riprova, Storico con 35 giorni fino in fondo, stato vuoto, errore e aggiornamento fallito.
+
+Non provati a schermo (solo test automatici): il **numero** di salvataggi dopo il doppio tocco (a schermo si vede solo che il secondo tocco non fa nulla), la correzione rifiutata oltre il termine (con Ieri/Oggi non si raggiunge l'altro ieri), carattere di sistema al massimo e TalkBack.

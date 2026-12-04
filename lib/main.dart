@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,9 +37,16 @@ const _ruoloFinto = String.fromEnvironment('CENATO_RUOLO_FINTO');
 /// e la sezione mostra lo stato vuoto (docs/prova-dieta.md).
 const _dietaFinta = String.fromEnvironment('CENATO_DIETA_FINTA');
 
-/// Solo con i dati finti: `--dart-define=CENATO_RETE_FINTA=instabile` fa
-/// fallire il primo invio di ogni check-in come un errore di rete, per
-/// provare avviso e "Riprova" sull'emulatore (RNF_A_1, docs/prova-check-in.md).
+/// Solo con i dati finti, per provare sull'emulatore ciò che una rete vera
+/// non permette di ripetere a comando (RNF_A_1, docs/prova-check-in.md):
+/// - `instabile`: il primo invio di ogni check-in, pasto extra e peso
+///   fallisce come un errore di rete, il secondo riesce;
+/// - `lenta`: ogni invio aspetta 3 secondi (salvataggio in corso, niente
+///   doppio invio);
+/// - `assente`: check-in, storico e pesi non rispondono per i primi 60
+///   secondi dall'avvio, poi la "rete" torna (errore e "Riprova");
+/// - `interrotta`: tutto funziona per 20 secondi, poi la rete manca per 60
+///   (per vedere l'errore di una schermata già aperta, es. lo Storico).
 const _reteFinta = String.fromEnvironment('CENATO_RETE_FINTA');
 
 /// Solo con i dati finti: `--dart-define=CENATO_DATI_FINTI=pochi` carica 3
@@ -64,9 +73,28 @@ Future<void> main() async {
         quantiGiorni: _datiFinti == 'pochi' ? 3 : CheckInFinti.giorni,
       );
     }
-    if (_reteFinta == 'instabile') {
-      finte.checkIn.instabile = true;
-      finte.misure.instabile = true;
+    switch (_reteFinta) {
+      case 'instabile':
+        finte.checkIn.instabile = true;
+        finte.misure.instabile = true;
+      case 'lenta':
+        finte.checkIn.ritardo = const Duration(seconds: 3);
+      case 'assente':
+        finte.checkIn.nonRaggiungibile = true;
+        finte.misure.nonRaggiungibile = true;
+        Timer(const Duration(seconds: 60), () {
+          finte.checkIn.nonRaggiungibile = false;
+          finte.misure.nonRaggiungibile = false;
+        });
+      case 'interrotta':
+        Timer(const Duration(seconds: 20), () {
+          finte.checkIn.nonRaggiungibile = true;
+          finte.misure.nonRaggiungibile = true;
+        });
+        Timer(const Duration(seconds: 80), () {
+          finte.checkIn.nonRaggiungibile = false;
+          finte.misure.nonRaggiungibile = false;
+        });
     }
     runApp(CenatoApp(dip: finte.dip));
     return;
