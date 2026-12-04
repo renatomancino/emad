@@ -308,6 +308,7 @@ void main() {
         modelli: d.modelli,
         checkIn: d.checkIn,
         misure: d.misure,
+        commenti: d.commenti,
         fileCsv: d.fileCsv,
       ),
     );

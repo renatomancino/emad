@@ -8,6 +8,7 @@ import 'fonte_alimenti_online_finta.dart';
 import 'auth_repository_finto.dart';
 import 'check_in_repository_finto.dart';
 import 'collegamento_repository_finto.dart';
+import 'commenti_repository_finto.dart';
 import 'misure_repository_finto.dart';
 import 'modelli_repository_finto.dart';
 import 'obiettivi_repository_finto.dart';
@@ -39,6 +40,7 @@ class DipendenzeFinte {
       ..checkIn = checkIn
       ..piani = piani;
     misure = MisureRepositoryFinto();
+    commenti = CommentiRepositoryFinto(checkIn, dati: this.dati);
     alimenti = AlimentiRepositoryImpl(
       cache: AlimentiCacheInMemoria(),
       online: alimentiOnline,
@@ -57,6 +59,7 @@ class DipendenzeFinte {
   late final ModelliRepositoryFinto modelli;
   late final CheckInRepositoryFinto checkIn;
   late final MisureRepositoryFinto misure;
+  late final CommentiRepositoryFinto commenti;
   late final AlimentiRepositoryImpl alimenti;
 
   /// Servizio online finto: i test ne leggono le chiamate e lo spengono.
@@ -74,6 +77,7 @@ class DipendenzeFinte {
     modelli: modelli,
     checkIn: checkIn,
     misure: misure,
+    commenti: commenti,
     fileCsv: fileCsv,
   );
 }

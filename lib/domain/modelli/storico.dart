@@ -8,8 +8,10 @@ import 'piano_alimentare.dart' show TipoPasto;
 
 /// Commento del nutrizionista su un check-in (entity Commento, UC_GC_1).
 class CommentoCheckIn {
-  const CommentoCheckIn({required this.testo, required this.creatoIl});
+  const CommentoCheckIn({this.id, required this.testo, required this.creatoIl});
 
+  /// Id della riga (serve alla modifica, UC_GC_1).
+  final String? id;
   final String testo;
   final DateTime creatoIl;
 }

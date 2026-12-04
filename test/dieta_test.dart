@@ -407,6 +407,7 @@ void main() {
         modelli: d.modelli,
         checkIn: d.checkIn,
         misure: d.misure,
+        commenti: d.commenti,
       );
       await tester.pumpWidget(
         MaterialApp(
