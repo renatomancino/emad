@@ -82,7 +82,7 @@ void main() {
     );
 
     const sottotitoloPazienti = 'Elenco, filtri e inviti';
-    const sottotitoloCalendario = 'Visite e slot liberi';
+    const sottotitoloCalendario = 'Visite e orari liberi';
 
     testWidgets('a metà animazione le due schede si vedono insieme', (
       tester,

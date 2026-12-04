@@ -209,6 +209,7 @@ class _PromemoriaPageState extends State<PromemoriaPage>
               ),
             ),
           ),
+        _Intestazione('Pasti'),
         SwitchListTile(
           key: const Key('promemoria-pasti'),
           title: const Text(TestiPromemoria.generale),
@@ -238,6 +239,7 @@ class _PromemoriaPageState extends State<PromemoriaPage>
             ),
           ),
         const Divider(),
+        _Intestazione('Visite'),
         SwitchListTile(
           key: const Key('promemoria-visite'),
           title: const Text(TestiPromemoria.visite),
@@ -275,4 +277,23 @@ class _PromemoriaPageState extends State<PromemoriaPage>
     return '${o.ora.toString().padLeft(2, '0')}:'
         '${o.minuto.toString().padLeft(2, '0')}';
   }
+}
+
+/// Titolo di un gruppo di interruttori.
+class _Intestazione extends StatelessWidget {
+  const _Intestazione(this.testo);
+
+  final String testo;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+    child: Text(
+      testo,
+      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+        color: context.colori.primario,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
 }

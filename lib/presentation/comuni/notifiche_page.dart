@@ -205,6 +205,17 @@ class _RigaNotifica extends StatelessWidget {
     _ => Icons.event,
   };
 
+  /// "Oggi, 14:31", "Ieri, 09:05", "3 giorni fa", "ven 4 dic".
+  String get _quando {
+    final r = FormatoData.relativa(notifica.orario, oggi);
+    final o = notifica.orario;
+    final ora =
+        '${o.hour.toString().padLeft(2, '0')}:'
+        '${o.minute.toString().padLeft(2, '0')}';
+    final maiuscola = '${r[0].toUpperCase()}${r.substring(1)}';
+    return r == 'oggi' || r == 'ieri' ? '$maiuscola, $ora' : maiuscola;
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -217,11 +228,13 @@ class _RigaNotifica extends StatelessWidget {
       leading: Icon(_icona, color: nuova ? c.primario : c.testoSecondario),
       title: Text(
         notifica.titolo,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
         style: t.bodyLarge?.copyWith(
           fontWeight: nuova ? FontWeight.w600 : FontWeight.w400,
         ),
       ),
-      subtitle: Text(FormatoData.relativa(notifica.orario, oggi)),
+      subtitle: Text(_quando),
       trailing: nuova
           ? Container(
               key: const Key('notifica-non-letta'),

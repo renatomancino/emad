@@ -41,7 +41,7 @@ class DisponibilitaPage extends StatelessWidget {
                   const Text(
                     'Qui indicherai i giorni e gli orari di ricevimento e la '
                     'durata della visita, così i pazienti potranno prenotare '
-                    'uno slot libero (UC_GV_3). Questa schermata arriva con '
+                    'un orario libero. Questa schermata arriva con '
                     'l\'agenda: per ora puoi proseguire.',
                     textAlign: TextAlign.center,
                   ),
