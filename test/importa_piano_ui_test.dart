@@ -306,6 +306,7 @@ void main() {
         obiettivi: d.obiettivi,
         piani: d.piani,
         modelli: d.modelli,
+        checkIn: d.checkIn,
         fileCsv: d.fileCsv,
       ),
     );

@@ -139,7 +139,7 @@ GoRouter creaRouter(Dipendenze dip) {
             routes: [
               GoRoute(
                 path: Rotte.pazienteOggi,
-                builder: (context, stato) => const OggiPage(),
+                builder: (context, stato) => OggiPage(dip: dip),
               ),
             ],
           ),

@@ -1,23 +1,281 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/costanti/testi.dart';
+import '../../core/dipendenze.dart';
 import '../../core/router/rotte.dart';
-import '../comuni/segnaposto_page.dart';
+import '../../core/tema/tema.dart';
+import '../../domain/modelli/check_in.dart';
+import '../../domain/modelli/obiettivi.dart';
+import '../../domain/modelli/piano_alimentare.dart';
+import '../../domain/regole/calcoli_piano.dart';
+import '../../domain/regole/check_in.dart';
+import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
+import '../comuni/componenti.dart';
+import '../comuni/controlli.dart';
+import '../comuni/formato_data.dart';
+import '../comuni/segnaposto_page.dart' show IntestazioneSezione;
 import '../comuni/stati_view.dart';
+import '../nutrizionista/alimenti/ricerca_alimento.dart' show formattaValore;
+import 'check_in_sheet.dart';
+import 'check_in_stile.dart';
 
-/// Sezione Oggi del paziente (NP_1_PAZ). Il check-in dei pasti arriva con la
-/// fase 3 (UC_GD_1); finché il nutrizionista non assegna un piano, e subito
-/// dopo il collegamento, si vede lo stato vuoto (UC_GI_2, passo 6).
-class OggiPage extends StatelessWidget {
-  const OggiPage({super.key});
+/// Testi della sezione Oggi (in un punto solo, così i test li ritrovano).
+abstract final class TestiOggi {
+  static const senzaPianoTitolo =
+      'Il tuo nutrizionista sta preparando il piano';
+  static const senzaPianoMessaggio =
+      'Appena il piano sarà pronto, qui vedrai i pasti di oggi e potrai '
+      'segnarli con un tocco. Tira verso il basso per controllare.';
+  static const senzaPastiTitolo = 'Nessun pasto previsto';
+  static const senzaPastiMessaggio =
+      'Il tuo piano non prevede pasti per questo giorno.';
+  static const nonSalvato = 'Check-in non salvato.';
+  static const aggiornamentoFallito =
+      'Aggiornamento non riuscito: vedi gli ultimi dati scaricati.';
+  static const ieri = 'Ieri';
+  static const oggi = 'Oggi';
+}
+
+/// Giorno mostrato: oggi, oppure ieri per segnare o correggere un pasto
+/// entro il giorno successivo (RF_GD_3, [giorniCorrezioneCheckIn]).
+enum _Giorno { ieri, oggi }
+
+/// Sezione Oggi del paziente: check-in dei pasti previsti (UC_GD_1, SD_1,
+/// RF_GD_1–RF_GD_4, RNF_U_1, RNF_A_1).
+///
+/// - Seguito: 1 tocco. Alternativa: 2 tocchi (si sceglie tra quelle del
+///   piano). Fuori piano: nota breve. Saltato: tocco + conferma con nota
+///   facoltativa (UC_GD_1, passo 3.7). Mai più di 3 tocchi.
+/// - Un check-in risulta registrato **solo dopo la conferma del server**: se
+///   l'invio fallisce la scelta resta in sospeso sul pasto, con l'avviso e
+///   "Riprova" (RNF_A_1); non si perde e non si invia due volte.
+/// - Toccare un pasto già segnato lo corregge, oggi e il giorno dopo.
+class OggiPage extends StatefulWidget {
+  const OggiPage({super.key, required this.dip, this.adesso = DateTime.now});
+
+  final Dipendenze dip;
+
+  /// Orologio: decide "oggi" e la finestra di correzione; i test lo fissano.
+  final DateTime Function() adesso;
+
+  @override
+  State<OggiPage> createState() => _OggiPageState();
+}
+
+class _OggiPageState extends State<OggiPage> {
+  /// Id della riga `pazienti` (non l'id utente), letto una volta.
+  String? _pazienteId;
+  PianoAlimentare? _piano;
+  Obiettivi? _obiettivi;
+  _Giorno _giorno = _Giorno.oggi;
+
+  /// Check-in confermati dal server per il giorno mostrato, per pasto.
+  Map<String, CheckIn> _registrati = {};
+
+  /// Scelte non salvate (invio fallito), per pasto: restano finché il
+  /// paziente non riprova o sceglie altro.
+  final Map<String, CheckIn> _inSospeso = {};
+
+  /// Messaggio dell'ultimo invio fallito, per pasto.
+  final Map<String, String> _erroreInvio = {};
+
+  /// Pasti con un invio in corso: niente doppio invio.
+  final Set<String> _inCorso = {};
+
+  bool _caricato = false;
+  Object? _errore;
+
+  /// Numero dell'ultima lettura: le risposte superate si scartano.
+  int _richiesta = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Nuova versione del piano o nuovi obiettivi: la pagina si aggiorna.
+    widget.dip.piani.addListener(_aggiornaInSilenzio);
+    widget.dip.obiettivi.addListener(_aggiornaInSilenzio);
+    _carica();
+  }
+
+  @override
+  void dispose() {
+    widget.dip.piani.removeListener(_aggiornaInSilenzio);
+    widget.dip.obiettivi.removeListener(_aggiornaInSilenzio);
+    super.dispose();
+  }
+
+  void _aggiornaInSilenzio() => unawaited(_carica());
+
+  DateTime get _oggi => soloData(widget.adesso());
+
+  /// Data del giorno mostrato.
+  DateTime get _data =>
+      _giorno == _Giorno.oggi ? _oggi : _oggi.subtract(const Duration(days: 1));
+
+  GiornoPiano? get _giornoPiano => _piano?.giorno(_data.weekday);
+
+  /// Legge piano corrente, obiettivi e check-in del giorno mostrato.
+  Future<void> _carica() async {
+    final numero = ++_richiesta;
+    if (!_caricato && _errore != null) setState(() => _errore = null);
+    final dip = widget.dip;
+    final data = _data;
+    try {
+      final id = _pazienteId ?? await dip.collegamento.mioPazienteId();
+      PianoAlimentare? piano;
+      Obiettivi? obiettivi;
+      var checkIn = const <CheckIn>[];
+      if (id != null) {
+        // Letture indipendenti: in parallelo.
+        final r = await Future.wait<Object?>([
+          dip.piani.corrente(id),
+          dip.obiettivi.corrente(id),
+          dip.checkIn.delGiorno(id, data),
+        ]);
+        piano = r[0] as PianoAlimentare?;
+        obiettivi = r[1] as Obiettivi?;
+        checkIn = r[2] as List<CheckIn>;
+      }
+      if (!mounted || numero != _richiesta) return;
+      setState(() {
+        _pazienteId = id;
+        _piano = piano;
+        _obiettivi = obiettivi;
+        _registrati = {for (final c in checkIn) c.pastoId: c};
+        _caricato = true;
+        _errore = null;
+      });
+    } catch (e) {
+      if (!mounted || numero != _richiesta) return;
+      if (_caricato) {
+        _avvisa(TestiOggi.aggiornamentoFallito);
+      } else {
+        setState(() => _errore = e);
+      }
+    }
+  }
+
+  void _avvisa(String testo) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(testo)));
+  }
+
+  void _cambiaGiorno(_Giorno g) {
+    if (g == _giorno) return;
+    setState(() {
+      _giorno = g;
+      _registrati = {};
+    });
+    _carica();
+  }
+
+  // ------------------------------------------------------------- check-in
+
+  /// Il paziente ha toccato uno stato su [pasto].
+  Future<void> _scegli(PastoPiano pasto, StatoCheckIn stato) async {
+    if (_inCorso.contains(pasto.chiave)) return;
+    final data = _data;
+    CheckIn crea({String? alternativaId, String? etichetta, String? nota}) =>
+        CheckIn(
+          pastoId: pasto.chiave,
+          data: data,
+          stato: stato,
+          alternativaId: alternativaId,
+          etichetta: etichetta,
+          nota: nota,
+        );
+    final CheckIn? scelta;
+    switch (stato) {
+      case StatoCheckIn.seguito:
+        scelta = crea();
+      case StatoCheckIn.alternativa:
+        final id = await scegliAlternativa(context, pasto);
+        scelta = id == null ? null : crea(alternativaId: id);
+      case StatoCheckIn.fuoriPiano:
+        final precedente = _registrati[pasto.chiave];
+        final n = await scegliFuoriPiano(
+          context,
+          pasto,
+          iniziale: precedente?.stato == StatoCheckIn.fuoriPiano
+              ? SceltaNota(
+                  etichetta: precedente!.etichetta,
+                  nota: precedente.nota,
+                )
+              : null,
+        );
+        scelta = n == null ? null : crea(etichetta: n.etichetta, nota: n.nota);
+      case StatoCheckIn.saltato:
+        final n = await confermaSaltato(context, pasto);
+        scelta = n == null ? null : crea(nota: n.nota);
+    }
+    if (scelta == null || !mounted) return;
+    await _invia(pasto, scelta);
+  }
+
+  /// Invia [scelta] e aspetta la conferma del server (SD_1).
+  Future<void> _invia(PastoPiano pasto, CheckIn scelta) async {
+    final chiave = pasto.chiave;
+    final id = _pazienteId;
+    if (id == null || _inCorso.contains(chiave)) return;
+    final attuale = _registrati[chiave];
+    // Correzione identica a ciò che è già salvato: nulla da inviare.
+    if (attuale != null && attuale.stessaScelta(scelta)) {
+      setState(() {
+        _inSospeso.remove(chiave);
+        _erroreInvio.remove(chiave);
+      });
+      return;
+    }
+    setState(() {
+      _inCorso.add(chiave);
+      _erroreInvio.remove(chiave);
+    });
+    try {
+      final salvato = await widget.dip.checkIn.registra(id, scelta);
+      if (!mounted) return;
+      setState(() {
+        // Solo adesso il pasto risulta segnato.
+        if (soloData(salvato.data) == _data) _registrati[chiave] = salvato;
+        _inSospeso.remove(chiave);
+      });
+      _avvisa(
+        '${pasto.tipo.etichetta}: ${salvato.stato.etichetta.toLowerCase()}, salvato.',
+      );
+    } on ErroreOperazione catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (e.codice == 'correzione_scaduta') {
+          // Oltre il termine riprovare non serve (UC_GD_1, flusso 3.11).
+          _inSospeso.remove(chiave);
+          _erroreInvio[chiave] = e.messaggio;
+        } else {
+          _inSospeso[chiave] = scelta;
+          _erroreInvio[chiave] = '${TestiOggi.nonSalvato} ${e.messaggio}';
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _inSospeso[chiave] = scelta;
+        _erroreInvio[chiave] = '${TestiOggi.nonSalvato} ${Testi.erroreRete}';
+      });
+    } finally {
+      if (mounted) setState(() => _inCorso.remove(chiave));
+    }
+  }
+
+  // ------------------------------------------------------------------ UI
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: IntestazioneSezione(
         titolo: Testi.oggi,
-        sottotitolo: 'Pasti di oggi e check-in',
+        sottotitolo: FormatoData.lunga(_data),
         azioni: [
           IconButton(
             tooltip: Testi.profilo,
@@ -26,12 +284,379 @@ class OggiPage extends StatelessWidget {
           ),
         ],
       ),
-      body: const StatoVuotoView(
-        icona: Icons.hourglass_top_outlined,
-        titolo: 'Il tuo nutrizionista sta preparando il piano',
-        messaggio:
-            'Appena il piano sarà pronto, qui vedrai i pasti di oggi e potrai '
-            'segnarli con un tocco. Ti avviseremo quando è disponibile.',
+      body: _corpo(),
+    );
+  }
+
+  Widget _corpo() {
+    if (!_caricato) {
+      final errore = _errore;
+      if (errore == null) return const CaricamentoView();
+      return ErroreView(
+        messaggio: errore is ErroreOperazione
+            ? errore.messaggio
+            : Testi.erroreRete,
+        onRiprova: _carica,
+      );
+    }
+    final piano = _piano;
+    final giorno = _giornoPiano;
+    final pasti = giorno?.pasti ?? const <PastoPiano>[];
+    final modificabile = checkInModificabile(_data, widget.adesso());
+    return RefreshIndicator(
+      onRefresh: _carica,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          if (piano == null)
+            const _Vuoto(
+              chiave: Key('oggi-senza-piano'),
+              icona: Icons.hourglass_top_outlined,
+              titolo: TestiOggi.senzaPianoTitolo,
+              messaggio: TestiOggi.senzaPianoMessaggio,
+            )
+          else ...[
+            SelettorePillole<_Giorno>(
+              opzioni: const [
+                OpzioneSelettore(_Giorno.ieri, TestiOggi.ieri),
+                OpzioneSelettore(_Giorno.oggi, TestiOggi.oggi),
+              ],
+              selezionato: _giorno,
+              onCambiato: _cambiaGiorno,
+            ),
+            const SizedBox(height: 12),
+            if (pasti.isEmpty)
+              const _Vuoto(
+                chiave: Key('oggi-senza-pasti'),
+                icona: Icons.event_available_outlined,
+                titolo: TestiOggi.senzaPastiTitolo,
+                messaggio: TestiOggi.senzaPastiMessaggio,
+              )
+            else ...[
+              _Riepilogo(
+                giorno: giorno!,
+                registrati: _registrati,
+                obiettivi: _obiettivi,
+                ieri: _giorno == _Giorno.ieri,
+              ),
+              for (final p in pasti) ...[
+                const SizedBox(height: 12),
+                _PastoCheckIn(
+                  key: Key('pasto-${p.chiave}'),
+                  pasto: p,
+                  registrato: _registrati[p.chiave],
+                  inSospeso: _inSospeso[p.chiave],
+                  errore: _erroreInvio[p.chiave],
+                  inCorso: _inCorso.contains(p.chiave),
+                  modificabile: modificabile,
+                  onScegli: (s) => _scegli(p, s),
+                  onRiprova: _inSospeso[p.chiave] == null
+                      ? null
+                      : () => _invia(p, _inSospeso[p.chiave]!),
+                ),
+              ],
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Stato vuoto dentro l'elenco (così il "tira per aggiornare" funziona).
+class _Vuoto extends StatelessWidget {
+  const _Vuoto({
+    required this.chiave,
+    required this.icona,
+    required this.titolo,
+    required this.messaggio,
+  });
+
+  final Key chiave;
+  final IconData icona;
+  final String titolo;
+  final String messaggio;
+
+  @override
+  Widget build(BuildContext context) {
+    final testo = Theme.of(context).textTheme;
+    return Padding(
+      key: chiave,
+      padding: const EdgeInsets.only(top: 48),
+      child: Column(
+        children: [
+          IconaTonale(icona: icona, dimensione: 80),
+          const SizedBox(height: 20),
+          Text(titolo, textAlign: TextAlign.center, style: testo.titleLarge),
+          const SizedBox(height: 8),
+          Text(
+            messaggio,
+            textAlign: TextAlign.center,
+            style: testo.bodyLarge?.copyWith(
+              color: context.colori.testoSecondario,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Riepilogo del giorno (RF_GD_4): pasti segnati su previsti, stato di ogni
+/// pasto e obiettivo del piano.
+class _Riepilogo extends StatelessWidget {
+  const _Riepilogo({
+    required this.giorno,
+    required this.registrati,
+    required this.obiettivi,
+    required this.ieri,
+  });
+
+  final GiornoPiano giorno;
+  final Map<String, CheckIn> registrati;
+  final Obiettivi? obiettivi;
+  final bool ieri;
+
+  @override
+  Widget build(BuildContext context) {
+    final testo = Theme.of(context).textTheme;
+    final c = context.colori;
+    final previsti = giorno.pasti.length;
+    final fatti = giorno.pasti
+        .where((p) => registrati.containsKey(p.chiave))
+        .length;
+    final kcalPiano = macroGiorno(giorno).kcal;
+    final o = obiettivi;
+    return Card(
+      key: const Key('riepilogo-oggi'),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$fatti di $previsti pasti segnati${ieri ? ' ieri' : ''}',
+              style: testo.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            // Barra decorativa: il numero è già nel titolo sopra, quindi la
+            // si nasconde al lettore di schermo (eviterebbe una ripetizione).
+            ExcludeSemantics(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: previsti == 0 ? 0 : fatti / previsti,
+                  minHeight: 8,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final p in giorno.pasti)
+                  PillolaStato(
+                    stato: registrati[p.chiave]?.stato,
+                    testo: p.tipo.etichetta,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Piano del giorno: ${kcalPiano.round()} kcal'
+              '${o == null ? '' : ' · obiettivo ${o.kcal} kcal'}',
+              style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
+            ),
+            if (o != null)
+              Text(
+                'Proteine ${formattaValore(o.proteineG)} g · carboidrati '
+                '${formattaValore(o.carboidratiG)} g · grassi '
+                '${formattaValore(o.grassiG)} g',
+                style: testo.bodySmall?.copyWith(color: c.testoSecondario),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Card di un pasto previsto con i quattro stati (pulsanti grandi, almeno
+/// 48 dp) e, se l'invio non è riuscito, l'avviso con "Riprova".
+class _PastoCheckIn extends StatelessWidget {
+  const _PastoCheckIn({
+    super.key,
+    required this.pasto,
+    required this.registrato,
+    required this.inSospeso,
+    required this.errore,
+    required this.inCorso,
+    required this.modificabile,
+    required this.onScegli,
+    required this.onRiprova,
+  });
+
+  final PastoPiano pasto;
+  final CheckIn? registrato;
+  final CheckIn? inSospeso;
+  final String? errore;
+  final bool inCorso;
+  final bool modificabile;
+  final ValueChanged<StatoCheckIn> onScegli;
+  final VoidCallback? onRiprova;
+
+  bool get _haAlternative =>
+      pasto.voci.any((v) => v.alternative.any((a) => a.id != null));
+
+  /// Descrizione del check-in registrato (alternativa scelta, nota).
+  String? _dettaglio() {
+    final r = registrato;
+    if (r == null) return null;
+    switch (r.stato) {
+      case StatoCheckIn.alternativa:
+        for (final v in pasto.voci) {
+          for (final a in v.alternative) {
+            if (a.id == r.alternativaId) {
+              return 'Hai scelto ${a.alimento.nome} '
+                  '(${formattaValore(a.quantitaG)} g) al posto di '
+                  '${v.alimento.nome}';
+            }
+          }
+        }
+        return null;
+      case StatoCheckIn.fuoriPiano:
+        return [?r.etichetta, ?r.nota].join(' · ');
+      case StatoCheckIn.saltato:
+        return r.nota;
+      case StatoCheckIn.seguito:
+        return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final testo = Theme.of(context).textTheme;
+    final c = context.colori;
+    final r = registrato;
+    final dettaglio = _dettaglio();
+    final alimenti = pasto.voci
+        .map((v) => '${v.alimento.nome} ${formattaValore(v.quantitaG)} g')
+        .join(' · ');
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(pasto.tipo.etichetta, style: testo.titleMedium),
+                ),
+                if (r != null) PillolaStato(stato: r.stato),
+              ],
+            ),
+            Text(
+              [
+                if (pasto.orario != null) 'alle ${pasto.orario}',
+                '${macroPasto(pasto).kcal.round()} kcal',
+              ].join(' · '),
+              style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
+            ),
+            const SizedBox(height: 4),
+            Text(alimenti, style: testo.bodyMedium),
+            if (dettaglio != null && dettaglio.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                dettaglio,
+                style: testo.bodySmall?.copyWith(color: c.testoSecondario),
+              ),
+            ],
+            const SizedBox(height: 12),
+            if (inCorso)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: LinearProgressIndicator(
+                  semanticsLabel: 'Salvataggio in corso',
+                ),
+              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final s in StatoCheckIn.values)
+                  _PulsanteStato(
+                    stato: s,
+                    selezionato: r?.stato == s,
+                    // Niente alternativa se il piano non ne prevede.
+                    abilitato:
+                        modificabile &&
+                        !inCorso &&
+                        (s != StatoCheckIn.alternativa || _haAlternative),
+                    onTap: () => onScegli(s),
+                  ),
+              ],
+            ),
+            if (!_haAlternative)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  'Per questo pasto il piano non prevede alternative.',
+                  style: testo.bodySmall?.copyWith(color: c.testoSecondario),
+                ),
+              ),
+            if (errore != null) ...[
+              const SizedBox(height: 12),
+              MessaggioErrore(
+                messaggio: inSospeso == null
+                    ? errore!
+                    : '$errore Hai scelto «${inSospeso!.stato.etichetta}».',
+                onRiprova: inCorso ? null : onRiprova,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Uno dei quattro stati: pulsante grande con icona e nome.
+class _PulsanteStato extends StatelessWidget {
+  const _PulsanteStato({
+    required this.stato,
+    required this.selezionato,
+    required this.abilitato,
+    required this.onTap,
+  });
+
+  final StatoCheckIn stato;
+  final bool selezionato;
+  final bool abilitato;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colore = stato.colore(context);
+    return Semantics(
+      selected: selezionato,
+      child: ChoiceChip(
+        key: Key('stato-${stato.valoreDb}'),
+        avatar: Icon(stato.icona, color: colore, size: 20),
+        label: Text(stato.etichetta),
+        selected: selezionato,
+        showCheckmark: false,
+        selectedColor: colore.withValues(alpha: 0.18),
+        side: BorderSide(
+          color: selezionato ? colore : context.colori.bordoCampo,
+        ),
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        onSelected: abilitato ? (_) => onTap() : null,
       ),
     );
   }

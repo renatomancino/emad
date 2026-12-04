@@ -1,0 +1,28 @@
+# Prova del check-in dei pasti (sezione Oggi)
+
+Requisiti: `UC_GD_1`, `SC_GD_1`–`SC_GD_3`, `SD_1`, `RF_GD_1`–`RF_GD_4`, `RNF_U_1`, `RNF_A_1`. Decisioni D42–D45 in `docs/decisioni-sviluppo.md`. Tempo: circa 10 minuti.
+
+## Senza Supabase (dati fittizi)
+
+```bash
+flutter run --dart-define=CENATO_RUOLO_FINTO=paziente --dart-define=CENATO_RETE_FINTA=instabile
+```
+
+Con `CENATO_RETE_FINTA=instabile` il **primo** invio di ogni pasto fallisce come se mancasse la rete; il secondo riesce. Senza l'opzione tutti gli invii riescono.
+
+| # | Cosa fai | Atteso |
+|---|---|---|
+| 1 | Apri l'app (sezione Oggi) | Data di oggi, scelta Ieri/Oggi, riepilogo "0 di 4 pasti segnati", obiettivo 2000 kcal, quattro pasti con i pulsanti Seguito, Alternativa, Fuori piano, Saltato |
+| 2 | Colazione → **Seguito** | Avviso rosso "Check-in non salvato… Hai scelto «Seguito»" con **Riprova**; il riepilogo resta a 0 |
+| 3 | Tocca **Riprova** | "Colazione: seguito, salvato."; riepilogo 1 di 4, pillola verde |
+| 4 | Colazione → **Alternativa** | Foglio con le sole alternative del piano (Fette biscottate 35 g), nessun campo di testo; un tocco la sceglie e corregge il check-in |
+| 5 | Spuntino | "Alternativa" disattivato: il piano non ne prevede |
+| 6 | Pranzo → **Fuori piano** | Foglio con nota breve; "Salva" si attiva solo con una nota (prima volta: errore e Riprova) |
+| 7 | Cena → **Saltato** | Foglio di conferma con nota facoltativa; "Conferma" salva |
+| 8 | Tocca **Ieri** | Data di ieri, 2 di 4 pasti già segnati; si possono segnare gli altri due |
+
+Provato sull'emulatore Android il 04/12/2026: passi 1–5 e 8.
+
+## Con Supabase
+
+Il check-in di un paziente reale va provato con un piano assegnato. Attenzione: tra mezzanotte e l'una il database può rifiutare il check-in di oggi (D45).
