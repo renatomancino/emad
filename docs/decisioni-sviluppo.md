@@ -315,3 +315,11 @@ Un nome simile ("Riso" e "Riso basmati") non si abbina da solo: cambierebbe kcal
 - SC_GP_3 parla di una sezione "Piani" che non esiste: il pulsante **Importa da file** è nella schermata del piano nuovo e nel menu dell'editor.
 - Scelta e salvataggio dei file passano da `FileCsv` (`file_picker`, già presente). Nessun filtro per estensione: su Android molti gestori di file mostrerebbero i `.csv` disattivati.
 - Il modello (`assets/modello_piano.csv`, UTF-8 con BOM e `;`) usa i nomi degli alimenti di prova, così con i dati demo si abbina da solo.
+
+## Verifica delle schede FASE 2 sul piano (04/12/2026)
+
+Schede Trello: *Editor del piano*, *Alternative, giorno tipo con copia, pasti salvati e modelli*, *Sezione Dieta del paziente* (UC_GP_1, UC_GP_2, UC_GP_4, RF_GP_6, RF_GP_7, RF_GP_8, RF_GP_9, RF_GP_13, RF_GP_15, RF_GP_16). Provate sull'emulatore Android con i repository finti.
+
+### D41 · Un pasto salvato prende il posto del pasto vuoto dello stesso tipo
+
+Dopo "Crea piano" ogni giorno ha già i pasti scelti, vuoti. Inserire una colazione salvata ("Da pasto salvato") aggiungeva una **seconda** colazione e lasciava quella vuota, che poi bloccava il salvataggio ("pasto senza alimenti") finché non la si eliminava a mano. Ora `PianoAlimentare.inserisciPasto` sostituisce il pasto **vuoto** dello stesso tipo; se quel pasto ha già alimenti non si tocca e se ne aggiunge un altro, come con "Aggiungi pasto" (due spuntini restano possibili, RF_GP_1).

@@ -316,6 +316,39 @@ void main() {
       expect(p.giorno(1)!.pasti.first.chiave, isNot(modello.chiave));
       expect(p.giorno(1)!.pasti.first.voci[1].alternative, hasLength(1));
     });
+
+    // D41: dopo "Crea piano" ogni giorno ha pasti vuoti; il pasto salvato
+    // prende il posto di quello vuoto dello stesso tipo, senza doppioni.
+    test('un pasto salvato sostituisce il pasto vuoto dello stesso tipo', () {
+      var p = PianoAlimentare(dataInizio: DateTime(2026, 11, 25))
+          .aggiungiGiorno(1, [TipoPasto.colazione, TipoPasto.pranzo]);
+      final modello = _pianoLunedi().giorno(1)!.pasti.first;
+      p = p.inserisciPasto(1, modello);
+      final pasti = p.giorno(1)!.pasti;
+      expect(pasti.map((x) => x.tipo), [TipoPasto.colazione, TipoPasto.pranzo]);
+      expect(pasti.first.voci, hasLength(modello.voci.length));
+      // senza più pasti vuoti dello stesso tipo, il piano non ha quel problema
+      expect(
+        problemiDelPiano(p).where((x) => x.chiavePasto == pasti.first.chiave),
+        isEmpty,
+      );
+    });
+
+    test(
+      'un pasto dello stesso tipo con alimenti resta: se ne aggiunge un altro',
+      () {
+        final base = _pianoLunedi();
+        final modello = base.giorno(1)!.pasti.first;
+        final p = base.inserisciPasto(1, modello);
+        final colazioni = p
+            .giorno(1)!
+            .pasti
+            .where((x) => x.tipo == TipoPasto.colazione)
+            .toList();
+        expect(colazioni, hasLength(2));
+        expect(colazioni.every((x) => x.voci.isNotEmpty), isTrue);
+      },
+    );
   });
 
   // ------------------------------------------------------------ repository
