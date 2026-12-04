@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../modelli/check_in.dart';
 import '../modelli/pasto_extra.dart';
+import '../modelli/storico.dart';
 
 /// Check-in dei pasti del paziente (UC_GD_1, RF_GD_1–RF_GD_4, SD_1).
 ///
@@ -25,4 +26,12 @@ abstract class CheckInRepository extends ChangeNotifier {
   /// Registra un pasto extra (UC_GD_2): una riga distinta, senza stato né
   /// punti. Lancia `ErroreOperazione` se il server non conferma.
   Future<PastoExtra> registraExtra(String pazienteId, PastoExtra extra);
+
+  /// Giorni per pagina dello storico (scheda Storico: "14 giorni alla volta").
+  static const giorniPerPagina = 14;
+
+  /// Una pagina dello storico (UC_GD_3, RF_GD_8): i giorni con check-in o
+  /// pasti extra negli ultimi [giorniPerPagina] giorni fino ad [al] compreso,
+  /// dal più recente, con i commenti del nutrizionista. Sola lettura.
+  Future<PaginaStorico> storico(String pazienteId, {required DateTime al});
 }

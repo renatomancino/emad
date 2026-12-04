@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/modelli/check_in.dart';
 import '../../domain/modelli/pasto_extra.dart';
+import '../../domain/modelli/storico.dart';
 import '../../domain/modelli/piano_alimentare.dart' show TipoPasto;
 import '../../domain/regole/check_in.dart';
 import '../../domain/repository/check_in_repository.dart';
@@ -148,6 +149,123 @@ class CheckInRepositorySupabase extends CheckInRepository {
             .single();
         notifyListeners();
         return extraDaRiga(riga);
+      });
+
+  @override
+  Future<PaginaStorico> storico(String pazienteId, {required DateTime al}) =>
+      _chiama(() async {
+        final fine = soloData(al);
+        final inizio = fine.subtract(
+          const Duration(days: CheckInRepository.giorniPerPagina - 1),
+        );
+        // Check-in del periodo con pasto, alternativa scelta e commenti in
+        // una sola lettura (join di PostgREST sulle chiavi esterne). La RLS
+        // restituisce solo le righe del paziente collegato.
+        final righe = await _db
+            .from('check_in')
+            .select(
+              '$_colonne, '
+              'pasto:pasti(tipo, orario, giorno_id), '
+              'alternativa:alternative(quantita_g, alimento:alimenti(nome)), '
+              'commenti(testo, creato_il)',
+            )
+            .eq('paziente_id', pazienteId)
+            .gte('data', dataDb(inizio))
+            .lte('data', dataDb(fine))
+            .order('data', ascending: false);
+        final extraRighe = await _db
+            .from('pasti_extra')
+            .select(_colonneExtra)
+            .eq('paziente_id', pazienteId)
+            .gte('data', dataDb(inizio))
+            .lte('data', dataDb(fine))
+            .order('creato_il');
+        // Pasti previsti dei giorni del piano toccati dai check-in: servono
+        // all'indice di aderenza (un pasto non segnato vale 0).
+        final giorniPiano = {
+          for (final r in righe)
+            if ((r['pasto'] as Map?)?['giorno_id'] != null)
+              (r['pasto'] as Map)['giorno_id'] as String,
+        };
+        final pastiPerGiorno = <String, List<String>>{};
+        if (giorniPiano.isNotEmpty) {
+          final pasti = await _db
+              .from('pasti')
+              .select('id, giorno_id')
+              .inFilter('giorno_id', giorniPiano.toList());
+          for (final p in pasti) {
+            (pastiPerGiorno[p['giorno_id'] as String] ??= []).add(
+              p['id'] as String,
+            );
+          }
+        }
+        // Ci sono dati più vecchi? Basta una riga per tabella.
+        final prima = await Future.wait([
+          _db
+              .from('check_in')
+              .select('id')
+              .eq('paziente_id', pazienteId)
+              .lt('data', dataDb(inizio))
+              .limit(1),
+          _db
+              .from('pasti_extra')
+              .select('id')
+              .eq('paziente_id', pazienteId)
+              .lt('data', dataDb(inizio))
+              .limit(1),
+        ]);
+
+        final voci = <DateTime, List<VoceStorico>>{};
+        final previsti = <DateTime, Set<String>>{};
+        for (final r in righe) {
+          final c = daRiga(r);
+          final d = soloData(c.data);
+          final pasto = r['pasto'] as Map<String, dynamic>?;
+          final alt = r['alternativa'] as Map<String, dynamic>?;
+          final giornoId = pasto?['giorno_id'] as String?;
+          if (giornoId != null) {
+            (previsti[d] ??= {}).addAll(pastiPerGiorno[giornoId] ?? const []);
+          }
+          (voci[d] ??= []).add(
+            VoceStorico(
+              checkIn: c,
+              tipo: TipoPasto.daDb(pasto?['tipo'] as String?),
+              orario: (pasto?['orario'] as String?)?.substring(0, 5),
+              alternativaNome: (alt?['alimento'] as Map?)?['nome'] as String?,
+              alternativaQuantitaG: (alt?['quantita_g'] as num?)?.toDouble(),
+              commenti: [
+                for (final m in (r['commenti'] as List? ?? const []))
+                  CommentoCheckIn(
+                    testo: (m as Map)['testo'] as String,
+                    creatoIl: DateTime.parse(m['creato_il'] as String),
+                  ),
+              ]..sort((a, b) => a.creatoIl.compareTo(b.creatoIl)),
+            ),
+          );
+        }
+        final extra = [for (final r in extraRighe) extraDaRiga(r)];
+        final date = {
+          ...voci.keys,
+          for (final e in extra) soloData(e.data),
+        }.toList()..sort((a, b) => b.compareTo(a));
+        return PaginaStorico(
+          dal: inizio,
+          al: fine,
+          altri: prima.any((l) => l.isNotEmpty),
+          giorni: [
+            for (final d in date)
+              GiornoStorico(
+                data: d,
+                voci: [...?voci[d]]
+                  ..sort((a, b) => a.tipo.index.compareTo(b.tipo.index)),
+                pastiPrevisti: [...?previsti[d]],
+                extra: [
+                  for (final e in extra)
+                    if (soloData(e.data) == d) e,
+                ],
+              ),
+          ],
+        );
       });
 
   /// Una riga di `pasti_extra` come [PastoExtra].

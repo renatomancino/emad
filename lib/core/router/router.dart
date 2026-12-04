@@ -25,6 +25,7 @@ import '../../presentation/paziente/andamento_page.dart';
 import '../../presentation/paziente/collegamento_page.dart';
 import '../../presentation/paziente/dieta_page.dart';
 import '../../presentation/paziente/oggi_page.dart';
+import '../../presentation/paziente/storico_page.dart';
 import '../../presentation/paziente/paziente_shell.dart';
 import '../../presentation/paziente/visite_page.dart';
 import 'rotte.dart';
@@ -156,6 +157,12 @@ GoRouter creaRouter(Dipendenze dip) {
               GoRoute(
                 path: Rotte.pazienteAndamento,
                 builder: (context, stato) => const AndamentoPage(),
+                routes: [
+                  GoRoute(
+                    path: 'storico',
+                    builder: (context, stato) => StoricoPage(dip: dip),
+                  ),
+                ],
               ),
             ],
           ),
