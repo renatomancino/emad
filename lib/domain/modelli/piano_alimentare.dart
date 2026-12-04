@@ -467,9 +467,24 @@ class PianoAlimentare {
 
   /// Inserisce una copia di [pasto] nel giorno, al suo posto nella giornata
   /// (da un pasto salvato, RF_GP_9).
+  ///
+  /// Se il giorno ha già un pasto **vuoto** dello stesso tipo (per esempio la
+  /// colazione creata da "Crea piano" e non ancora riempita), il pasto salvato
+  /// prende il suo posto: altrimenti resterebbero due colazioni, una vuota,
+  /// e il salvataggio si bloccherebbe per "pasto senza alimenti" (D41).
+  /// Un pasto dello stesso tipo che ha già alimenti non si tocca: si aggiunge
+  /// un secondo pasto, come con "Aggiungi pasto" (es. due spuntini).
   PianoAlimentare inserisciPasto(int giorno, PastoPiano pasto) =>
       _sulGiorno(giorno, (g) {
         final copia = pasto.copia();
+        // Pasto vuoto dello stesso tipo: lo sostituisce il pasto salvato,
+        // con il suo orario (quello vuoto non ha nulla da perdere).
+        final vuoto = g.pasti.indexWhere(
+          (p) => p.tipo == copia.tipo && p.voci.isEmpty,
+        );
+        if (vuoto >= 0) {
+          return g.copyWith(pasti: [...g.pasti]..[vuoto] = copia);
+        }
         var posizione = g.pasti.length;
         for (var i = 0; i < g.pasti.length; i++) {
           if (g.pasti[i].tipo.index > copia.tipo.index) {
