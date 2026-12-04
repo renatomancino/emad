@@ -156,7 +156,7 @@ GoRouter creaRouter(Dipendenze dip) {
             routes: [
               GoRoute(
                 path: Rotte.pazienteAndamento,
-                builder: (context, stato) => const AndamentoPage(),
+                builder: (context, stato) => AndamentoPage(dip: dip),
                 routes: [
                   GoRoute(
                     path: 'storico',
@@ -213,6 +213,16 @@ GoRouter creaRouter(Dipendenze dip) {
                   GoRoute(
                     path: ':id/piano',
                     builder: (context, stato) => PianoEditorPage(
+                      dip: dip,
+                      pazienteId: stato.pathParameters['id']!,
+                      nomePaziente: stato.extra is String
+                          ? stato.extra! as String
+                          : null,
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id/andamento',
+                    builder: (context, stato) => AndamentoPage(
                       dip: dip,
                       pazienteId: stato.pathParameters['id']!,
                       nomePaziente: stato.extra is String

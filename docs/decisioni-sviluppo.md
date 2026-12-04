@@ -372,3 +372,21 @@ Scheda Trello: *[MC] Storico dei check-in (paziente)* (UC_GD_3, RF_GD_8, NP_1_PA
 - Si mostrano **solo i giorni con almeno un dato**: un giorno senza nessun check-in non compare (nello storico del paziente non serve; il nutrizionista vede "non usa l'app" dalla data dell'ultimo check-in nella dashboard di Renato). Una finestra vuota si salta da sola.
 - L'aderenza del giorno è `aderenzaGiorno` (D45) sui pasti previsti della versione del piano a cui si riferiscono i check-in.
 - Accesso: Andamento → "Storico dei check-in" (`/paziente/andamento/storico`). Sola lettura: nessun pulsante di stato; la correzione resta in Oggi.
+
+## Peso, grafici e sezione Andamento (FASE 3, 04/12/2026)
+
+Scheda Trello: *[MC] Peso, grafici e sezione Andamento* (UC_GM_1, UC_GM_2, SC_GM_1, SC_GM_2, RF_GM_1, RF_GM_2, RF_GM_4). RF_GM_3 (misure aggiuntive) è priorità B: non implementata.
+
+### D49 · Calcoli dell'andamento
+
+In `lib/domain/regole/andamento.dart`, tutti sopra `aderenza.dart` (D45), senza una seconda formula:
+- **Peso**: 20–300 kg con un decimale [DA CONFERMARE] (il database accetta 20–400). Variazione = ultima misura meno prima misura.
+- **Indice di un giorno**: dai check-in dello storico; un giorno del percorso senza nessun check-in vale 0 (pasti previsti dal piano corrente per quel giorno della settimana, nessun punto); prima dell'inizio del piano e senza check-in nessun indice.
+- **Confronto tra settimane**: i 7 giorni **fino a ieri** (oggi è ancora in corso) contro i 7 precedenti, con `mediaAderenza`. Tendenza "stabile" entro 2 punti percentuali [DA CONFERMARE]. Sotto i 7 giorni con check-in la sezione mostra un messaggio invece del confronto (casi limite della scheda).
+- **Grafico dell'aderenza**: barre con la media di blocchi di 7 giorni; grafico del peso a linea. Periodi 4 settimane / 3 mesi / tutto. Con meno di 2 pesi o meno di 7 giorni di check-in, un messaggio al posto del grafico.
+
+### D50 · Peso: una misura al giorno, anche dal nutrizionista
+
+- `MisureRepository` (finto e Supabase) per paziente e nutrizionista. La seconda misura dello stesso giorno chiede "Sostituire il peso?" e poi aggiorna la stessa riga. Su Supabase la UPDATE è permessa solo a chi ha inserito la misura (policy `misure_peso_update`): se il paziente prova a sostituire un peso inserito dal nutrizionista (o il contrario) l'app lo spiega (`peso_altrui`).
+- Il nutrizionista apre l'andamento di un paziente da **Pazienti → (paziente) → Andamento e peso** (`/nutrizionista/pazienti/:id/andamento`): stessa schermata e stessi grafici (widget riusabili in `lib/presentation/comuni/grafici_andamento.dart`), senza la voce Storico. Il dettaglio paziente completo resta della scheda di Renato.
+- La sezione legge i check-in dell'ultimo anno in una sola richiesta; il periodo dei grafici filtra soltanto.

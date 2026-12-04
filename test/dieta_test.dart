@@ -406,6 +406,7 @@ void main() {
         piani: silenziosi,
         modelli: d.modelli,
         checkIn: d.checkIn,
+        misure: d.misure,
       );
       await tester.pumpWidget(
         MaterialApp(

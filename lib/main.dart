@@ -14,6 +14,7 @@ import 'data/open_food_facts/open_food_facts_client.dart';
 import 'data/supabase/alimenti_cache_supabase.dart';
 import 'data/supabase/collegamento_repository_supabase.dart';
 import 'data/supabase/check_in_repository_supabase.dart';
+import 'data/supabase/misure_repository_supabase.dart';
 import 'data/supabase/modelli_repository_supabase.dart';
 import 'data/supabase/obiettivi_repository_supabase.dart';
 import 'data/supabase/pazienti_repository_supabase.dart';
@@ -39,6 +40,11 @@ const _dietaFinta = String.fromEnvironment('CENATO_DIETA_FINTA');
 /// provare avviso e "Riprova" sull'emulatore (RNF_A_1, docs/prova-check-in.md).
 const _reteFinta = String.fromEnvironment('CENATO_RETE_FINTA');
 
+/// Solo con i dati finti: `--dart-define=CENATO_DATI_FINTI=pochi` carica 3
+/// giorni di check-in e un solo peso, per i messaggi "pochi dati" della
+/// sezione Andamento (docs/prova-andamento.md).
+const _datiFinti = String.fromEnvironment('CENATO_DATI_FINTI');
+
 /// Punto di ingresso: legge `.env`, inizializza Supabase e avvia l'app.
 /// Se la configurazione non è valida mostra un messaggio chiaro invece
 /// di chiudersi (RNF_A_2).
@@ -53,9 +59,15 @@ Future<void> main() async {
     if (ruolo == Ruolo.paziente) {
       await DietaFinta.carica(finte, conPiano: _dietaFinta != 'senza_piano');
       // Check-in dei giorni passati (storico e andamento), solo con il piano.
-      await CheckInFinti.carica(finte);
+      await CheckInFinti.carica(
+        finte,
+        quantiGiorni: _datiFinti == 'pochi' ? 3 : CheckInFinti.giorni,
+      );
     }
-    if (_reteFinta == 'instabile') finte.checkIn.instabile = true;
+    if (_reteFinta == 'instabile') {
+      finte.checkIn.instabile = true;
+      finte.misure.instabile = true;
+    }
     runApp(CenatoApp(dip: finte.dip));
     return;
   }
@@ -97,6 +109,7 @@ Future<void> main() async {
         piani: PianiRepositorySupabase(db),
         modelli: ModelliRepositorySupabase(db),
         checkIn: CheckInRepositorySupabase(db),
+        misure: MisureRepositorySupabase(db),
       ),
     ),
   );
