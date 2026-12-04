@@ -24,6 +24,8 @@ abstract final class TestiStorico {
   static const fine = 'Inizio dello storico';
   static const caricamentoFallito =
       'Non sono riuscito a caricare altri giorni.';
+  static const aggiornamentoFallito =
+      'Aggiornamento non riuscito: vedi gli ultimi dati scaricati.';
 }
 
 /// Storico dei check-in del paziente (UC_GD_3, RF_GD_8), dentro Andamento.
@@ -78,8 +80,15 @@ class _StoricoPageState extends State<StoricoPage> {
     if (p.pixels > p.maxScrollExtent - 600) _caricaAltro();
   }
 
+  /// Elenco mostrato prima del "tira per aggiornare": se l'aggiornamento
+  /// fallisce si rimette quello invece di svuotare la pagina.
+  List<GiornoStorico>? _precedenti;
+  DateTime? _prossimaPrecedente;
+
   Future<void> _ricomincia() async {
     _generazione++;
+    _precedenti = _primaCaricata && _giorni.isNotEmpty ? [..._giorni] : null;
+    _prossimaPrecedente = _prossima;
     setState(() {
       _giorni.clear();
       _prossima = soloData(widget.adesso());
@@ -132,10 +141,30 @@ class _StoricoPageState extends State<StoricoPage> {
       });
     } catch (e) {
       if (!mounted || generazione != _generazione) return;
+      final precedenti = _precedenti;
+      if (precedenti != null && _giorni.isEmpty) {
+        // Aggiornamento fallito con dati già a schermo: restano quelli.
+        setState(() {
+          _giorni.addAll(precedenti);
+          _prossima = _prossimaPrecedente;
+          _primaCaricata = true;
+          _inCaricamento = false;
+          _errore = null;
+        });
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text(TestiStorico.aggiornamentoFallito)),
+          );
+        return;
+      }
       setState(() {
         _errore = e;
         _inCaricamento = false;
       });
+    } finally {
+      // Dopo il primo esito l'elenco salvato non serve più.
+      if (generazione == _generazione) _precedenti = null;
     }
   }
 
@@ -174,7 +203,10 @@ class _StoricoPageState extends State<StoricoPage> {
               padding: const EdgeInsets.all(24),
               children: [
                 const SizedBox(height: 48),
-                const IconaTonale(icona: Icons.history, dimensione: 80),
+                // Center: dentro un ListView l'icona si allargherebbe a tutta riga.
+                const Center(
+                  child: IconaTonale(icona: Icons.history, dimensione: 80),
+                ),
                 const SizedBox(height: 20),
                 Text(
                   TestiStorico.vuotoTitolo,

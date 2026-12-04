@@ -168,5 +168,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Domenica 22 novembre'), findsOneWidget);
     });
+
+    testWidgets('tira per aggiornare senza rete: restano i giorni già visti', (
+      tester,
+    ) async {
+      final finte = await dipendenze();
+      await apri(tester, finte);
+      finte.checkIn.nonRaggiungibile = true;
+      await tester.fling(
+        find.byKey(const Key('storico-elenco')),
+        const Offset(0, 600),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Domenica 22 novembre'), findsOneWidget);
+      expect(find.text(TestiStorico.aggiornamentoFallito), findsOneWidget);
+    });
   });
 }
