@@ -23,12 +23,15 @@ import '../comuni/semaforo_view.dart';
 import '../comuni/stati_view.dart';
 import '../nutrizionista/alimenti/ricerca_alimento.dart' show formattaValore;
 import '../paziente/andamento_page.dart';
+import 'aderenza_per_pasto_view.dart';
 import '../paziente/storico_page.dart';
 
-/// Sezioni del dettaglio paziente (UC_GAD_2, RF_GAD_3).
+/// Sezioni del dettaglio paziente (UC_GAD_2, RF_GAD_3); "Per pasto" è
+/// l'aderenza per pasto (UC_GM_3, RF_GM_5).
 enum SezioneDettaglio {
   checkIn('Check-in'),
   andamento('Andamento'),
+  perPasto('Per pasto'),
   commenti('Commenti'),
   piano('Piano'),
   visite('Visite');
@@ -292,6 +295,14 @@ class _DettaglioPazientePageState extends State<DettaglioPazientePage>
       adesso: widget.adesso,
       incorporata: true,
       solaLettura: _archiviato,
+    ),
+    SezioneDettaglio.perPasto => AderenzaPerPastoView(
+      dip: widget.dip,
+      pazienteId: widget.pazienteId,
+      adesso: widget.adesso,
+      onApriPiano: _archiviato
+          ? null
+          : () => _apri(Rotte.nutPiano(widget.pazienteId)),
     ),
     SezioneDettaglio.commenti => _SezioneCommenti(
       dip: widget.dip,
