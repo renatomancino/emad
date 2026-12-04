@@ -45,7 +45,7 @@ const _dietaFinta = String.fromEnvironment('CENATO_DIETA_FINTA');
 ///   fallisce come un errore di rete, il secondo riesce;
 /// - `lenta`: ogni invio aspetta 3 secondi (salvataggio in corso, niente
 ///   doppio invio);
-/// - `assente`: check-in, storico e pesi non rispondono per i primi 60
+/// - `assente`: check-in, storico, pesi e commenti non rispondono per i primi 60
 ///   secondi dall'avvio, poi la "rete" torna (errore e "Riprova");
 /// - `interrotta`: tutto funziona per 20 secondi, poi la rete manca per 60
 ///   (per vedere l'errore di una schermata già aperta, es. lo Storico).
@@ -78,6 +78,14 @@ Future<void> main() async {
       // Dashboard e dettaglio paziente: verde, giallo, rosso, nessun dato.
       await DashboardFinta.carica(finte);
     }
+    // Rete finta giù o su per tutti i repository che la simulano: check-in,
+    // storico, pesi e commenti del nutrizionista (UC_GC_1).
+    void reteFintaAssente(bool giu) {
+      finte.checkIn.nonRaggiungibile = giu;
+      finte.misure.nonRaggiungibile = giu;
+      finte.commenti.nonRaggiungibile = giu;
+    }
+
     switch (_reteFinta) {
       case 'instabile':
         finte.checkIn.instabile = true;
@@ -85,21 +93,11 @@ Future<void> main() async {
       case 'lenta':
         finte.checkIn.ritardo = const Duration(seconds: 3);
       case 'assente':
-        finte.checkIn.nonRaggiungibile = true;
-        finte.misure.nonRaggiungibile = true;
-        Timer(const Duration(seconds: 60), () {
-          finte.checkIn.nonRaggiungibile = false;
-          finte.misure.nonRaggiungibile = false;
-        });
+        reteFintaAssente(true);
+        Timer(const Duration(seconds: 60), () => reteFintaAssente(false));
       case 'interrotta':
-        Timer(const Duration(seconds: 20), () {
-          finte.checkIn.nonRaggiungibile = true;
-          finte.misure.nonRaggiungibile = true;
-        });
-        Timer(const Duration(seconds: 80), () {
-          finte.checkIn.nonRaggiungibile = false;
-          finte.misure.nonRaggiungibile = false;
-        });
+        Timer(const Duration(seconds: 20), () => reteFintaAssente(true));
+        Timer(const Duration(seconds: 80), () => reteFintaAssente(false));
     }
     runApp(CenatoApp(dip: finte.dip));
     return;
