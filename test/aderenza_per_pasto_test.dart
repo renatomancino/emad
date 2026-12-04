@@ -173,5 +173,29 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byTooltip('Salva e assegna'), findsOneWidget);
     });
+
+    testWidgets('360 dp: scorrendo fino a Domenica i nomi dei pasti restano', (
+      tester,
+    ) async {
+      await apri(tester);
+      // Telefono stretto: 360 dp di larghezza.
+      tester.view.physicalSize = const Size(900, 4800);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('8 settimane'));
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const Key('griglia-per-pasto')),
+        const Offset(-600, 0),
+      );
+      await tester.pumpAndSettle();
+      final larghezza =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      // Colonna "Tutti" della cena e nome "Cena" entrambi dentro lo schermo.
+      final tutti = tester.getRect(find.byKey(const Key('cella-cena-tutti')));
+      expect(tutti.right, lessThanOrEqualTo(larghezza));
+      final cena = tester.getRect(find.text('Cena').last);
+      expect(cena.left, greaterThanOrEqualTo(0));
+      expect(cena.right, lessThan(tutti.left));
+    });
   });
 }
