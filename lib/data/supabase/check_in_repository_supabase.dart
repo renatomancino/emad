@@ -183,7 +183,7 @@ class CheckInRepositorySupabase extends CheckInRepository {
           '$_colonne, '
           'pasto:pasti(tipo, orario, giorno_id), '
           'alternativa:alternative(quantita_g, alimento:alimenti(nome)), '
-          'commenti(id, testo, creato_il)',
+          'commenti(id, testo, creato_il, letto_il)',
         )
         .eq('paziente_id', pazienteId)
         .gte('data', dataDb(inizio))
@@ -255,6 +255,9 @@ class CheckInRepositorySupabase extends CheckInRepository {
                 id: (m as Map)['id'] as String?,
                 testo: m['testo'] as String,
                 creatoIl: DateTime.parse(m['creato_il'] as String).toLocal(),
+                lettoIl: m['letto_il'] == null
+                    ? null
+                    : DateTime.parse(m['letto_il'] as String).toLocal(),
               ),
           ]..sort((a, b) => a.creatoIl.compareTo(b.creatoIl)),
         ),
@@ -288,24 +291,28 @@ class CheckInRepositorySupabase extends CheckInRepository {
   @override
   Future<List<CommentoRecente>> ultimiCommenti(
     String pazienteId, {
-    int limite = 3,
+    int? limite = 3,
   }) => _chiama(() async {
     // `!inner`: solo i commenti di check-in di questo paziente (filtro sulla
     // tabella collegata); la RLS fa il resto.
-    final righe = await _db
+    final query = _db
         .from('commenti')
         .select(
-          'testo, creato_il, '
+          'id, testo, creato_il, letto_il, '
           'check_in!inner(paziente_id, data, pasto:pasti(tipo))',
         )
         .eq('check_in.paziente_id', pazienteId)
-        .order('creato_il', ascending: false)
-        .limit(limite);
+        .order('creato_il', ascending: false);
+    final righe = limite == null ? await query : await query.limit(limite);
     return [
       for (final r in righe)
         CommentoRecente(
+          id: r['id'] as String?,
           testo: r['testo'] as String,
-          creatoIl: DateTime.parse(r['creato_il'] as String),
+          creatoIl: DateTime.parse(r['creato_il'] as String).toLocal(),
+          lettoIl: r['letto_il'] == null
+              ? null
+              : DateTime.parse(r['letto_il'] as String).toLocal(),
           dataPasto: DateTime.parse((r['check_in'] as Map)['data'] as String),
           tipo: ((r['check_in'] as Map)['pasto'] as Map?)?['tipo'] == null
               ? null

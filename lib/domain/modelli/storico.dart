@@ -8,12 +8,25 @@ import 'piano_alimentare.dart' show TipoPasto;
 
 /// Commento del nutrizionista su un check-in (entity Commento, UC_GC_1).
 class CommentoCheckIn {
-  const CommentoCheckIn({this.id, required this.testo, required this.creatoIl});
+  const CommentoCheckIn({
+    this.id,
+    required this.testo,
+    required this.creatoIl,
+    this.lettoIl,
+  });
 
   /// Id della riga (serve alla modifica, UC_GC_1).
   final String? id;
   final String testo;
   final DateTime creatoIl;
+
+  /// Quando il paziente l'ha letto (UC_GC_2); `null` = nuovo.
+  final DateTime? lettoIl;
+
+  bool get nonLetto => lettoIl == null;
+
+  CommentoCheckIn conLettoIl(DateTime il) =>
+      CommentoCheckIn(id: id, testo: testo, creatoIl: creatoIl, lettoIl: il);
 }
 
 /// Un check-in nello storico, con ciò che serve a mostrarlo senza altre
@@ -83,16 +96,26 @@ class PaginaStorico {
 }
 
 /// Un commento recente del nutrizionista con il pasto a cui si riferisce
-/// (riepilogo della sezione Andamento, RF_GM_4).
+/// (riepilogo della sezione Andamento, RF_GM_4, e schermata Commenti,
+/// UC_GC_2).
 class CommentoRecente {
   const CommentoRecente({
+    this.id,
     required this.testo,
     required this.creatoIl,
     required this.dataPasto,
     this.tipo,
+    this.lettoIl,
   });
 
+  final String? id;
   final String testo;
+
+  /// Quando il paziente l'ha letto (UC_GC_2); `null` = nuovo.
+  final DateTime? lettoIl;
+
+  bool get nonLetto => lettoIl == null;
+
   final DateTime creatoIl;
 
   /// Giorno del check-in commentato.

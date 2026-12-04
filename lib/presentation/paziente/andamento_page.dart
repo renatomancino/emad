@@ -13,6 +13,7 @@ import '../../domain/modelli/storico.dart';
 import '../../domain/regole/andamento.dart';
 import '../../domain/regole/check_in.dart' show soloData;
 import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
+import '../comuni/commento_view.dart';
 import '../comuni/componenti.dart';
 import '../comuni/formato_data.dart';
 import '../comuni/grafici_andamento.dart';
@@ -20,6 +21,7 @@ import '../comuni/registra_peso_sheet.dart';
 import '../comuni/segnaposto_page.dart' show IntestazioneSezione;
 import '../comuni/stati_view.dart';
 import '../nutrizionista/alimenti/ricerca_alimento.dart' show formattaValore;
+import 'commenti_page.dart' show riferimentoCommento;
 
 /// Testi della sezione Andamento (in un punto solo, così i test li trovano).
 abstract final class TestiAndamento {
@@ -28,6 +30,7 @@ abstract final class TestiAndamento {
   static const pochiGiorni =
       'Servono almeno 7 giorni di check-in per confrontare le settimane.';
   static const senzaCommenti = 'Nessun commento del nutrizionista per ora.';
+  static const commenti = 'Commenti';
   static const aggiornamentoFallito =
       'Aggiornamento non riuscito: vedi gli ultimi dati scaricati.';
   static const storico = 'Storico dei check-in';
@@ -106,6 +109,8 @@ class _AndamentoPageState extends State<AndamentoPage> {
     widget.dip.misure.addListener(_aggiornaInSilenzio);
     widget.dip.checkIn.addListener(_aggiornaInSilenzio);
     widget.dip.piani.addListener(_aggiornaInSilenzio);
+    // Commenti segnati letti (schermata Commenti): via l'evidenza "Nuovo".
+    widget.dip.commenti.addListener(_aggiornaInSilenzio);
     _carica();
   }
 
@@ -114,6 +119,7 @@ class _AndamentoPageState extends State<AndamentoPage> {
     widget.dip.misure.removeListener(_aggiornaInSilenzio);
     widget.dip.checkIn.removeListener(_aggiornaInSilenzio);
     widget.dip.piani.removeListener(_aggiornaInSilenzio);
+    widget.dip.commenti.removeListener(_aggiornaInSilenzio);
     super.dispose();
   }
 
@@ -180,6 +186,9 @@ class _AndamentoPageState extends State<AndamentoPage> {
       }
     }
   }
+
+  /// Nuovi tra gli ultimi commenti (il conteggio completo è sul badge).
+  int _nonLetti(_Dati d) => d.commenti.where((m) => m.nonLetto).length;
 
   Future<void> _registraPeso() async {
     final id = _pazienteId;
@@ -337,10 +346,41 @@ class _AndamentoPageState extends State<AndamentoPage> {
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final m in dati.commenti) _RigaCommento(commento: m),
+                      for (final (i, m) in dati.commenti.indexed)
+                        // Chiave unica tra fratelli; dentro, quella dei test.
+                        KeyedSubtree(
+                          key: ValueKey(m.id ?? i),
+                          child: CommentoView(
+                            key: const Key('commento-andamento'),
+                            testo: m.testo,
+                            riferimento: riferimentoCommento(m),
+                            autore: widget.perNutrizionista
+                                ? 'Tu'
+                                : 'Il tuo nutrizionista',
+                            nuovo: !widget.perNutrizionista && m.nonLetto,
+                          ),
+                        ),
                     ],
                   ),
           ),
+          if (!widget.perNutrizionista) ...[
+            const SizedBox(height: 12),
+            Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                key: const Key('apri-commenti'),
+                leading: const Icon(Icons.chat_bubble_outline),
+                title: const Text(TestiAndamento.commenti),
+                subtitle: Text(
+                  _nonLetti(dati) > 0
+                      ? '${_nonLetti(dati)} nuovi'
+                      : 'Tutti i commenti del nutrizionista',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(Rotte.pazienteCommenti),
+              ),
+            ),
+          ],
           if (!widget.perNutrizionista) ...[
             const SizedBox(height: 12),
             Card(
@@ -477,43 +517,6 @@ class _CardGrafico extends StatelessWidget {
             child,
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _RigaCommento extends StatelessWidget {
-  const _RigaCommento({required this.commento});
-
-  final CommentoRecente commento;
-
-  @override
-  Widget build(BuildContext context) {
-    final testo = Theme.of(context).textTheme;
-    final c = context.colori;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.chat_bubble_outline, size: 18, color: c.primario),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  [
-                    FormatoData.compatta(commento.dataPasto),
-                    ?commento.tipo?.etichetta,
-                  ].join(' · '),
-                  style: testo.bodySmall?.copyWith(color: c.testoSecondario),
-                ),
-                Text(commento.testo, style: testo.bodyMedium),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

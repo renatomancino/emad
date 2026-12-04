@@ -44,9 +44,10 @@ abstract class CheckInRepository extends ChangeNotifier {
   });
 
   /// Gli ultimi [limite] commenti del nutrizionista sui check-in del
-  /// paziente, dal più recente (RF_GM_4).
+  /// paziente, dal più recente (RF_GM_4). Con `limite: null` tutti
+  /// (schermata Commenti, UC_GC_2).
   Future<List<CommentoRecente>> ultimiCommenti(
     String pazienteId, {
-    int limite = 3,
+    int? limite = 3,
   });
 }

@@ -347,6 +347,8 @@ begin
   -- ----------------------------------------------------------- commenti (RF_GC_1)
   insert into public.commenti (check_in_id, nutrizionista_id, testo, creato_il, letto_il) values
     (ci_marco_alt, giulia, 'Ottima scelta l''alternativa: continua così!', now() - interval '2 days', now() - interval '2 days'),
+    -- Non letto: in demo Marco vede il badge su Andamento e "Nuovo" (UC_GC_2).
+    (ci_marco_alt, giulia, 'Bella settimana! Ne parliamo alla prossima visita.', now() - interval '3 hours', null),
     (ci_sara_pizza, giulia, 'Capita! Domani torna al piano; la prossima volta prova una margherita con verdure.', now() - interval '20 hours', null),
     (ci_paolo_pranzo, giulia, 'Vedo che il pranzo salta spesso: ne parliamo alla prossima visita?', now() - interval '1 day', null);
 

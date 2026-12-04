@@ -79,4 +79,21 @@ class CommentiRepositoryFinto extends CommentiRepository {
     notifyListeners();
     return c;
   }
+
+  @override
+  Future<int> nonLetti(String pazienteId) async {
+    _controlla();
+    return checkIn.commentiNonLetti(pazienteId);
+  }
+
+  @override
+  Future<int> segnaLetti(String pazienteId) async {
+    _controlla();
+    final n = checkIn.segnaCommentiLetti(pazienteId, adesso());
+    if (n > 0) {
+      checkIn.avvisa();
+      notifyListeners();
+    }
+    return n;
+  }
 }
