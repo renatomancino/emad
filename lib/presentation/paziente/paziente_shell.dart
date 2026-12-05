@@ -7,6 +7,7 @@ import '../../core/costanti/testi.dart';
 import '../../core/dipendenze.dart';
 import '../../data/aggiorna_notifiche.dart';
 import '../../domain/repository/promemoria_locali.dart';
+import '../comuni/barra_navigazione.dart';
 
 /// Area del paziente: barra inferiore con le quattro sezioni Oggi, Dieta,
 /// Andamento e Visite, raggiungibili con un tocco (RNF_U_6, NP_1_PAZ).
@@ -115,9 +116,9 @@ class _PazienteShellState extends State<PazienteShell>
     final navigazione = widget.navigazione;
     return Scaffold(
       body: navigazione,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigazione.currentIndex,
-        onDestinationSelected: (indice) {
+      bottomNavigationBar: BarraNavigazione(
+        indice: navigazione.currentIndex,
+        onSelezione: (indice) {
           _aggiorna();
           navigazione.goBranch(
             indice,
@@ -125,53 +126,34 @@ class _PazienteShellState extends State<PazienteShell>
             initialLocation: indice == navigazione.currentIndex,
           );
         },
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.today_outlined),
-            selectedIcon: Icon(Icons.today),
-            label: Testi.oggi,
+        voci: [
+          const VoceNavigazione(
+            icona: Icons.today_outlined,
+            iconaSelezionata: Icons.today,
+            etichetta: Testi.oggi,
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.restaurant_menu_outlined),
-            selectedIcon: Icon(Icons.restaurant_menu),
-            label: Testi.dieta,
+          const VoceNavigazione(
+            icona: Icons.restaurant_menu_outlined,
+            iconaSelezionata: Icons.restaurant_menu,
+            etichetta: Testi.dieta,
           ),
-          NavigationDestination(
-            icon: _ConBadge(
-              n: _nonLetti,
-              child: const Icon(Icons.show_chart_outlined),
-            ),
-            selectedIcon: _ConBadge(
-              n: _nonLetti,
-              child: const Icon(Icons.show_chart),
-            ),
-            label: Testi.andamento,
+          VoceNavigazione(
+            icona: Icons.show_chart_outlined,
+            iconaSelezionata: Icons.show_chart,
+            etichetta: Testi.andamento,
+            badge: _nonLetti,
+            chiaveBadge: const Key('badge-commenti'),
             tooltip: _nonLetti > 0
                 ? '${Testi.andamento}, $_nonLetti commenti nuovi'
                 : null,
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.event_outlined),
-            selectedIcon: Icon(Icons.event),
-            label: Testi.visite,
+          const VoceNavigazione(
+            icona: Icons.event_outlined,
+            iconaSelezionata: Icons.event,
+            etichetta: Testi.visite,
           ),
         ],
       ),
     );
   }
-}
-
-class _ConBadge extends StatelessWidget {
-  const _ConBadge({required this.n, required this.child});
-
-  final int n;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Badge(
-    key: n > 0 ? const Key('badge-commenti') : null,
-    isLabelVisible: n > 0,
-    label: Text(n > 99 ? '99+' : '$n'),
-    child: child,
-  );
 }

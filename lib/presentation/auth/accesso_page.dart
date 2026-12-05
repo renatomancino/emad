@@ -8,6 +8,7 @@ import '../../core/tema/tema.dart';
 import '../../domain/regole/validazione.dart';
 import '../../domain/repository/auth_repository.dart';
 import '../comuni/componenti.dart';
+import '../comuni/animazioni.dart';
 import '../comuni/controlli.dart';
 
 /// Accesso con email e password (UC_GA_2, RF_GA_2). Dopo l'accesso il router
@@ -68,84 +69,143 @@ class _AccessoPageState extends State<AccessoPage> {
   Widget build(BuildContext context) {
     final testo = Theme.of(context).textTheme;
     final credenzialiErrate = _errore?.codice == 'invalid_credentials';
+    final c = context.colori;
+    final alto = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            // Intestazione con sfumatura verde, marchio e motto.
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(gradient: c.sfumaturaEroe),
+              padding: EdgeInsets.fromLTRB(24, alto + 48, 24, 72),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(
-                    child: IconaTonale(icona: Icons.restaurant, dimensione: 72),
-                  ),
-                  const SizedBox(height: 16),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: c.superficie,
+                      borderRadius: BorderRadius.circular(Raggi.l),
+                      boxShadow: c.ombraMorbida,
+                    ),
+                    child: const Padding(
+                      padding: EdgeInsets.all(6),
+                      child: IconaTonale(
+                        icona: Icons.restaurant,
+                        dimensione: 64,
+                      ),
+                    ),
+                  ).entrata(context, 0),
+                  const SizedBox(height: 18),
                   Text(
                     Testi.nomeApp,
                     textAlign: TextAlign.center,
-                    style: testo.displaySmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                    style: testo.displaySmall?.copyWith(color: c.sullEroe),
+                  ).entrata(context, 1),
+                  const SizedBox(height: 4),
                   Text(
                     'Il tuo percorso nutrizionale, pasto dopo pasto.',
                     textAlign: TextAlign.center,
-                    style: testo.bodyMedium?.copyWith(
-                      color: context.colori.testoSecondario,
+                    style: testo.bodyLarge?.copyWith(
+                      color: c.sullEroe.withValues(alpha: 0.85),
                     ),
-                  ),
-                  const SizedBox(height: 32),
-                  CampoTesto(
-                    controller: _email,
-                    etichetta: 'Email',
-                    errore: _erroreEmail,
-                    tastiera: TextInputType.emailAddress,
-                    suggerimentiAutofill: const [AutofillHints.email],
-                    azioneTastiera: TextInputAction.next,
-                    onCambiato: (_) => setState(() => _erroreEmail = null),
-                  ),
-                  const SizedBox(height: 12),
-                  CampoPassword(
-                    controller: _password,
-                    errore: _errorePassword,
-                    azioneTastiera: TextInputAction.done,
-                    onInvio: _accedi,
-                    onCambiato: (_) => setState(() => _errorePassword = null),
-                  ),
-                  if (_errore != null) ...[
-                    const SizedBox(height: 12),
-                    MessaggioErrore(
-                      messaggio: _errore!.messaggio,
-                      onRiprova: _errore!.eRete ? _accedi : null,
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  PulsantePrimario(
-                    etichetta: 'Accedi',
-                    onPressed: _accedi,
-                    inCorso: _inCorso,
-                  ),
-                  const SizedBox(height: 8),
-                  // Dopo credenziali errate il recupero password è in evidenza.
-                  credenzialiErrate
-                      ? FilledButton.tonal(
-                          onPressed: () => context.go(Rotte.recuperoPassword),
-                          child: const Text(Testi.passwordDimenticata),
-                        )
-                      : TextButton(
-                          onPressed: () => context.go(Rotte.recuperoPassword),
-                          child: const Text(Testi.passwordDimenticata),
-                        ),
-                  TextButton(
-                    onPressed: () => context.go(Rotte.registrazione),
-                    child: const Text(Testi.nonHaiAccount),
-                  ),
+                  ).entrata(context, 2),
                 ],
               ),
             ),
-          ),
+            // Modulo in una card che sale sopra la sfumatura.
+            Transform.translate(
+              offset: const Offset(0, -40),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: c.superficie,
+                      borderRadius: BorderRadius.circular(Raggi.xl),
+                      boxShadow: c.ombraMorbida,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+                      child: AutofillGroup(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text('Accedi al tuo account', style: testo.titleLarge),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Accedi per continuare il tuo percorso.',
+                              style: testo.bodyMedium?.copyWith(
+                                color: c.testoSecondario,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            CampoTesto(
+                              controller: _email,
+                              etichetta: 'Email',
+                              errore: _erroreEmail,
+                              tastiera: TextInputType.emailAddress,
+                              suggerimentiAutofill: const [AutofillHints.email],
+                              azioneTastiera: TextInputAction.next,
+                              onCambiato: (_) =>
+                                  setState(() => _erroreEmail = null),
+                            ),
+                            const SizedBox(height: 12),
+                            CampoPassword(
+                              controller: _password,
+                              errore: _errorePassword,
+                              azioneTastiera: TextInputAction.done,
+                              onInvio: _accedi,
+                              onCambiato: (_) =>
+                                  setState(() => _errorePassword = null),
+                            ),
+                            if (_errore != null) ...[
+                              const SizedBox(height: 12),
+                              MessaggioErrore(
+                                messaggio: _errore!.messaggio,
+                                onRiprova: _errore!.eRete ? _accedi : null,
+                              ),
+                            ],
+                            const SizedBox(height: 16),
+                            PulsantePrimario(
+                              etichetta: 'Accedi',
+                              onPressed: _accedi,
+                              inCorso: _inCorso,
+                            ),
+                            const SizedBox(height: 8),
+                            // Dopo credenziali errate il recupero password è in evidenza.
+                            credenzialiErrate
+                                ? FilledButton.tonal(
+                                    onPressed: () =>
+                                        context.go(Rotte.recuperoPassword),
+                                    child: const Text(
+                                      Testi.passwordDimenticata,
+                                    ),
+                                  )
+                                : TextButton(
+                                    onPressed: () =>
+                                        context.go(Rotte.recuperoPassword),
+                                    child: const Text(
+                                      Testi.passwordDimenticata,
+                                    ),
+                                  ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ).entrata(context, 3),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+              child: TextButton(
+                onPressed: () => context.go(Rotte.registrazione),
+                child: const Text(Testi.nonHaiAccount),
+              ),
+            ),
+          ],
         ),
       ),
     );

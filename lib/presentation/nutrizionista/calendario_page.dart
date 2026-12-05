@@ -11,12 +11,12 @@ class CalendarioPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return const SegnapostoPage(
       titolo: Testi.calendario,
-      sottotitolo: 'Visite e slot liberi',
+      sottotitolo: 'Visite e orari liberi',
       icona: Icons.calendar_month,
+      titoloVuoto: 'Agenda in arrivo',
       descrizione:
-          'Qui vedrai le visite della settimana e del mese, gli slot liberi, '
-          'le disponibilità e le finestre di prenotazione (UC_GV_1, UC_GV_2, '
-          'UC_GV_3).',
+          'Qui vedrai le visite della settimana e del mese, gli orari liberi '
+          'e le finestre di prenotazione dei tuoi pazienti.',
     );
   }
 }

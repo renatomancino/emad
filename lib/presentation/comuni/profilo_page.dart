@@ -15,6 +15,7 @@ import 'componenti.dart';
 import 'controlli.dart';
 import 'segnaposto_page.dart';
 import 'stati_view.dart';
+import 'design.dart';
 
 /// Profilo dell'utente (UC_GA_3, RF_GA_5) con logout (UC_GA_2) ed eliminazione
 /// dell'account (UC_GA_5).
@@ -238,87 +239,80 @@ class _ProfiloPageState extends State<ProfiloPage> {
           ? const CaricamentoView()
           : _erroreCaricamento != null
           ? ErroreView(messaggio: _erroreCaricamento!, onRiprova: _carica)
-          : ListView(
+          // Pagina breve: tutto costruito subito (niente elenco pigro), così
+          // anche "Elimina il mio account" in fondo si raggiunge sempre.
+          : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
-              children: [
-                _formDati(testo),
-                const SizedBox(height: 16),
-                if (_nutrizionista) ...[
-                  RigaElenco(
-                    key: const Key('apri-alimenti'),
-                    leading: const IconaTonale(
-                      icona: Icons.restaurant_menu,
-                      dimensione: 40,
-                    ),
-                    titolo: 'Alimenti',
-                    sottotitolo: 'Cerca, crea e salva i tuoi preferiti',
-                    trailing: Icon(
-                      Icons.chevron_right,
-                      color: context.colori.testoSecondario,
-                    ),
-                    onTap: () => context.go(Rotte.nutAlimenti),
-                  ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _formDati(testo),
                   const SizedBox(height: 16),
-                  RigaElenco(
-                    key: const Key('apri-disponibilita'),
-                    leading: const IconaTonale(
-                      icona: Icons.schedule,
-                      dimensione: 40,
+                  if (_nutrizionista) ...[
+                    const TitoloSezione('Strumenti'),
+                    GruppoVoci(
+                      voci: [
+                        VoceGruppo(
+                          key: const Key('apri-alimenti'),
+                          icona: Icons.restaurant_menu,
+                          titolo: 'Alimenti',
+                          sottotitolo: 'Cerca, crea e salva i tuoi preferiti',
+                          onTap: () => context.go(Rotte.nutAlimenti),
+                        ),
+                        VoceGruppo(
+                          key: const Key('apri-disponibilita'),
+                          icona: Icons.schedule,
+                          titolo: 'Disponibilità e durata della visita',
+                          sottotitolo: 'Giorni e orari di ricevimento',
+                          onTap: () => context.go(Rotte.nutDisponibilita),
+                        ),
+                      ],
                     ),
-                    titolo: 'Disponibilità e durata della visita',
-                    maxRigheTitolo: null,
-                    sottotitolo: 'Giorni e orari di ricevimento',
-                    trailing: Icon(
-                      Icons.chevron_right,
-                      color: context.colori.testoSecondario,
-                    ),
-                    onTap: () => context.go(Rotte.nutDisponibilita),
-                  ),
-                  const SizedBox(height: 16),
-                  AbbonamentoView(repository: widget.dip.abbonamento),
-                ] else ...[
-                  RigaElenco(
-                    key: const Key('apri-promemoria'),
-                    leading: const IconaTonale(
-                      icona: Icons.notifications_none,
-                      dimensione: 40,
-                    ),
-                    titolo: 'Promemoria',
-                    sottotitolo: 'Pasti e visite: attivali o disattivali',
-                    trailing: Icon(
-                      Icons.chevron_right,
-                      color: context.colori.testoSecondario,
-                    ),
-                    onTap: () => context.push(Rotte.pazientePromemoria),
-                  ),
-                  if (_auth.collegato) ...[
                     const SizedBox(height: 16),
-                    OutlinedButton.icon(
-                      onPressed: _inCorso ? null : _scollegati,
-                      icon: const Icon(Icons.link_off),
-                      label: const Text('Interrompi il collegamento'),
+                    const TitoloSezione('Abbonamento'),
+                    AbbonamentoView(repository: widget.dip.abbonamento),
+                  ] else ...[
+                    const TitoloSezione('Impostazioni'),
+                    GruppoVoci(
+                      voci: [
+                        VoceGruppo(
+                          key: const Key('apri-promemoria'),
+                          icona: Icons.notifications_none,
+                          titolo: 'Promemoria',
+                          sottotitolo: 'Pasti e visite: attivali o disattivali',
+                          onTap: () => context.push(Rotte.pazientePromemoria),
+                        ),
+                      ],
                     ),
+                    if (_auth.collegato) ...[
+                      const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        onPressed: _inCorso ? null : _scollegati,
+                        icon: const Icon(Icons.link_off),
+                        label: const Text('Interrompi il collegamento'),
+                      ),
+                    ],
                   ],
-                ],
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: _inCorso ? null : _esci,
-                  icon: const Icon(Icons.logout),
-                  label: const Text(Testi.esci),
-                ),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  key: const Key('apri-elimina-account'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: context.colori.errore,
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: _inCorso ? null : _esci,
+                    icon: const Icon(Icons.logout),
+                    label: const Text(Testi.esci),
                   ),
-                  onPressed: _inCorso
-                      ? null
-                      : () => context.push(Rotte.eliminaAccount),
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Elimina il mio account'),
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    key: const Key('apri-elimina-account'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: context.colori.errore,
+                    ),
+                    onPressed: _inCorso
+                        ? null
+                        : () => context.push(Rotte.eliminaAccount),
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Elimina il mio account'),
+                  ),
+                ],
+              ),
             ),
     );
   }
@@ -330,17 +324,28 @@ class _ProfiloPageState extends State<ProfiloPage> {
         children: [
           Row(
             children: [
-              const IconaTonale(icona: Icons.person),
-              const SizedBox(width: 12),
+              ListenableBuilder(
+                listenable: _nome,
+                builder: (context, _) =>
+                    AvatarIniziali(nome: _nome.text, dimensione: 60),
+              ),
+              const SizedBox(width: 14),
               Expanded(
-                child: Text(
-                  _auth.profilo?.ruolo.etichetta ?? '',
-                  style: testo.titleMedium,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Dati personali', style: testo.titleLarge),
+                    const SizedBox(height: 4),
+                    EtichettaStato(
+                      testo: _auth.profilo?.ruolo.etichetta ?? '',
+                      tono: TonoStato.positivo,
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           CampoTesto(
             controller: _nome,
             etichetta: 'Nome e cognome',

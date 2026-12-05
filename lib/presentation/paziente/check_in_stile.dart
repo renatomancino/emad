@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/tema/tema.dart';
 import '../../domain/modelli/check_in.dart';
+import '../../domain/modelli/piano_alimentare.dart';
 
 /// Colore e icona di ogni stato del check-in, uguali in Oggi e nello storico
 /// (scheda Storico: "stessi colori della schermata Oggi"). Il colore non è
@@ -27,6 +28,17 @@ extension StileCheckIn on StatoCheckIn {
   }
 }
 
+/// Icona di ogni tipo di pasto, uguale in Oggi, Dieta e storico.
+extension IconaPasto on TipoPasto {
+  IconData get icona => switch (this) {
+    TipoPasto.colazione => Icons.free_breakfast_outlined,
+    TipoPasto.spuntino => Icons.eco_outlined,
+    TipoPasto.pranzo => Icons.lunch_dining_outlined,
+    TipoPasto.merenda => Icons.cookie_outlined,
+    TipoPasto.cena => Icons.dinner_dining_outlined,
+  };
+}
+
 /// Pillola compatta con icona e nome dello stato (riepilogo e storico).
 class PillolaStato extends StatelessWidget {
   const PillolaStato({super.key, required this.stato, this.testo});
@@ -43,13 +55,10 @@ class PillolaStato extends StatelessWidget {
     final s = stato;
     final colore = s?.colore(context) ?? c.testoSecondario;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: colore.withValues(alpha: s == null ? 0 : 0.12),
+        color: s == null ? c.superficieAlta : colore.withValues(alpha: 0.13),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: s == null ? c.bordoCampo : colore.withValues(alpha: 0.6),
-        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -63,7 +72,8 @@ class PillolaStato extends StatelessWidget {
           Flexible(
             child: Text(
               testo ?? s?.etichetta ?? 'Da segnare',
-              style: Theme.of(context).textTheme.labelLarge,
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: s == null ? c.testoSecondario : c.testo),
             ),
           ),
         ],

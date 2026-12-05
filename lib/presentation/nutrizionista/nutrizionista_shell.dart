@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/costanti/testi.dart';
 import '../../core/dipendenze.dart';
 import '../../data/aggiorna_notifiche.dart';
+import '../comuni/barra_navigazione.dart';
 
 /// Area del nutrizionista: Pazienti (dashboard), Calendario, Profilo e
 /// abbonamento (NP_2_NUT, CLAUDE.md regola 8).
@@ -57,27 +58,27 @@ class _NutrizionistaShellState extends State<NutrizionistaShell>
     final navigazione = widget.navigazione;
     return Scaffold(
       body: navigazione,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigazione.currentIndex,
-        onDestinationSelected: (indice) => navigazione.goBranch(
+      bottomNavigationBar: BarraNavigazione(
+        indice: navigazione.currentIndex,
+        onSelezione: (indice) => navigazione.goBranch(
           indice,
           initialLocation: indice == navigazione.currentIndex,
         ),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.groups_outlined),
-            selectedIcon: Icon(Icons.groups),
-            label: Testi.pazienti,
+        voci: const [
+          VoceNavigazione(
+            icona: Icons.groups_outlined,
+            iconaSelezionata: Icons.groups,
+            etichetta: Testi.pazienti,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month),
-            label: Testi.calendario,
+          VoceNavigazione(
+            icona: Icons.calendar_month_outlined,
+            iconaSelezionata: Icons.calendar_month,
+            etichetta: Testi.calendario,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.account_circle_outlined),
-            selectedIcon: Icon(Icons.account_circle),
-            label: Testi.profiloAbbonamento,
+          VoceNavigazione(
+            icona: Icons.account_circle_outlined,
+            iconaSelezionata: Icons.account_circle,
+            etichetta: Testi.profiloAbbonamento,
           ),
         ],
       ),

@@ -65,7 +65,7 @@ void main() {
 
     await tester.tap(find.text('Calendario'));
     await tester.pumpAndSettle();
-    expect(find.text('Visite e slot liberi'), findsOneWidget);
+    expect(find.text('Visite e orari liberi'), findsOneWidget);
 
     await tester.tap(find.text('Profilo'));
     await tester.pumpAndSettle();

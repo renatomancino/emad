@@ -6,6 +6,7 @@ import '../../core/tema/tema.dart';
 import '../../domain/modelli/notifica.dart';
 import '../../domain/repository/notifiche_repository.dart';
 import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
+import 'animazioni.dart';
 import 'formato_data.dart';
 import 'stati_view.dart';
 
@@ -172,14 +173,14 @@ class _NotifichePageState extends State<NotifichePage> {
             )
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               itemCount: elenco.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, i) => _RigaNotifica(
                 notifica: elenco[i],
                 oggi: widget.adesso(),
                 onTap: () => _apri(elenco[i]),
-              ),
+              ).entrata(context, i),
             ),
     );
   }
@@ -205,34 +206,68 @@ class _RigaNotifica extends StatelessWidget {
     _ => Icons.event,
   };
 
+  /// "Oggi, 14:31", "Ieri, 09:05", "3 giorni fa", "ven 4 dic".
+  String get _quando {
+    final r = FormatoData.relativa(notifica.orario, oggi);
+    final o = notifica.orario;
+    final ora =
+        '${o.hour.toString().padLeft(2, '0')}:'
+        '${o.minute.toString().padLeft(2, '0')}';
+    final maiuscola = '${r[0].toUpperCase()}${r.substring(1)}';
+    return r == 'oggi' || r == 'ieri' ? '$maiuscola, $ora' : maiuscola;
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = context.colori;
     final nuova = notifica.nonLetta;
-    return ListTile(
-      key: Key('notifica-${notifica.id}'),
-      onTap: onTap,
-      tileColor: nuova ? c.primarioTonale : null,
-      leading: Icon(_icona, color: nuova ? c.primario : c.testoSecondario),
-      title: Text(
-        notifica.titolo,
-        style: t.bodyLarge?.copyWith(
-          fontWeight: nuova ? FontWeight.w600 : FontWeight.w400,
-        ),
+    // Card per notifica: le nuove hanno fondo tenue, icona piena e pallino.
+    return Material(
+      color: nuova ? c.primarioTonale : c.superficie,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Raggi.l),
+        side: BorderSide(color: nuova ? c.primarioTonale : c.bordo),
       ),
-      subtitle: Text(FormatoData.relativa(notifica.orario, oggi)),
-      trailing: nuova
-          ? Container(
-              key: const Key('notifica-non-letta'),
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: c.primario,
-                shape: BoxShape.circle,
-              ),
-            )
-          : null,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        key: Key('notifica-${notifica.id}'),
+        onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        leading: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: nuova ? c.primario : c.superficieAlta,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            _icona,
+            size: 22,
+            color: nuova ? c.sulPrimario : c.testoSecondario,
+          ),
+        ),
+        title: Text(
+          notifica.titolo,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: t.bodyLarge?.copyWith(
+            fontWeight: nuova ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+        subtitle: Text(_quando),
+        trailing: nuova
+            ? Container(
+                key: const Key('notifica-non-letta'),
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: c.accento,
+                  shape: BoxShape.circle,
+                ),
+              )
+            : null,
+      ),
     );
   }
 }
