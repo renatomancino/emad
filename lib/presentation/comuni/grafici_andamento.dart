@@ -91,10 +91,34 @@ class GraficoPeso extends StatelessWidget {
             maxY: maxY,
             gridData: FlGridData(
               drawVerticalLine: false,
-              getDrawingHorizontalLine: (_) =>
-                  FlLine(color: c.bordo, strokeWidth: 1),
+              getDrawingHorizontalLine: (_) => FlLine(
+                color: c.bordo,
+                strokeWidth: 1,
+                dashArray: const [4, 4],
+              ),
             ),
             borderData: FlBorderData(show: false),
+            lineTouchData: LineTouchData(
+              touchTooltipData: LineTouchTooltipData(
+                getTooltipColor: (_) => c.testo,
+                tooltipBorderRadius: BorderRadius.circular(Raggi.s),
+                getTooltipItems: (punti) => [
+                  for (final p in punti)
+                    LineTooltipItem(
+                      '${formattaValore(p.y)} kg\n',
+                      testo.labelLarge!.copyWith(color: c.sfondo),
+                      children: [
+                        TextSpan(
+                          text: _dataAsse(
+                            origine.add(Duration(days: p.x.round())),
+                          ),
+                          style: testo.bodySmall?.copyWith(color: c.sfondo),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
             titlesData: FlTitlesData(
               topTitles: const AxisTitles(),
               rightTitles: const AxisTitles(),
@@ -105,7 +129,12 @@ class GraficoPeso extends StatelessWidget {
                   interval: ((maxY - minY) / 4).ceilToDouble().clamp(1, 50),
                   getTitlesWidget: (v, meta) => SideTitleWidget(
                     meta: meta,
-                    child: Text(v.toInt().toString(), style: testo.bodySmall),
+                    child: Text(
+                      v.toInt().toString(),
+                      style: testo.bodySmall?.copyWith(
+                        color: c.testoSecondario,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -118,7 +147,9 @@ class GraficoPeso extends StatelessWidget {
                     meta: meta,
                     child: Text(
                       _dataAsse(origine.add(Duration(days: v.round()))),
-                      style: testo.bodySmall,
+                      style: testo.bodySmall?.copyWith(
+                        color: c.testoSecondario,
+                      ),
                     ),
                   ),
                 ),
@@ -131,8 +162,30 @@ class GraficoPeso extends StatelessWidget {
                 ],
                 color: c.primario,
                 barWidth: 3,
-                isCurved: false,
-                dotData: const FlDotData(show: true),
+                isCurved: true,
+                curveSmoothness: 0.25,
+                preventCurveOverShooting: true,
+                isStrokeCapRound: true,
+                dotData: FlDotData(
+                  getDotPainter: (spot, _, _, _) => FlDotCirclePainter(
+                    radius: 4.5,
+                    color: c.superficie,
+                    strokeWidth: 2.5,
+                    strokeColor: c.primario,
+                  ),
+                ),
+                // Area sfumata sotto la linea.
+                belowBarData: BarAreaData(
+                  show: true,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      c.primario.withValues(alpha: 0.28),
+                      c.primario.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -188,10 +241,25 @@ class GraficoAderenza extends StatelessWidget {
             gridData: FlGridData(
               drawVerticalLine: false,
               horizontalInterval: 25,
-              getDrawingHorizontalLine: (_) =>
-                  FlLine(color: c.bordo, strokeWidth: 1),
+              getDrawingHorizontalLine: (_) => FlLine(
+                color: c.bordo,
+                strokeWidth: 1,
+                dashArray: const [4, 4],
+              ),
             ),
             borderData: FlBorderData(show: false),
+            barTouchData: BarTouchData(
+              touchTooltipData: BarTouchTooltipData(
+                getTooltipColor: (_) => c.testo,
+                tooltipBorderRadius: BorderRadius.circular(Raggi.s),
+                getTooltipItem: (gruppo, _, barra, _) => BarTooltipItem(
+                  settimane[gruppo.x].media == null
+                      ? 'Nessun dato'
+                      : '${barra.toY.round()}%',
+                  testo.labelLarge!.copyWith(color: c.sfondo),
+                ),
+              ),
+            ),
             titlesData: FlTitlesData(
               topTitles: const AxisTitles(),
               rightTitles: const AxisTitles(),
@@ -205,7 +273,9 @@ class GraficoAderenza extends StatelessWidget {
                     meta: meta,
                     child: Text(
                       '${v.toInt()}%',
-                      style: testo.bodySmall,
+                      style: testo.bodySmall?.copyWith(
+                        color: c.testoSecondario,
+                      ),
                       maxLines: 1,
                       softWrap: false,
                     ),
@@ -225,7 +295,9 @@ class GraficoAderenza extends StatelessWidget {
                       meta: meta,
                       child: Text(
                         _dataAsse(settimane[i].inizio),
-                        style: testo.bodySmall,
+                        style: testo.bodySmall?.copyWith(
+                          color: c.testoSecondario,
+                        ),
                       ),
                     );
                   },
@@ -239,9 +311,25 @@ class GraficoAderenza extends StatelessWidget {
                   barRods: [
                     BarChartRodData(
                       toY: ((settimane[i].media ?? 0) * 100),
-                      color: c.primario,
-                      width: settimane.length > 8 ? 8 : 18,
-                      borderRadius: BorderRadius.circular(4),
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [
+                          c.primario.withValues(alpha: 0.55),
+                          c.primario,
+                        ],
+                      ),
+                      width: settimane.length > 8 ? 10 : 22,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(8),
+                        bottom: Radius.circular(3),
+                      ),
+                      // Traccia piena fino al 100% dietro ogni barra.
+                      backDrawRodData: BackgroundBarChartRodData(
+                        show: true,
+                        toY: 100,
+                        color: c.superficieAlta,
+                      ),
                     ),
                   ],
                 ),

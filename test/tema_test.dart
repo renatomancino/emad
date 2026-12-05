@@ -76,10 +76,65 @@ void main() {
       },
     );
 
-    test('le card non hanno bordo e hanno raggio 20', () {
-      final forma = temaCenato().cardTheme.shape! as RoundedRectangleBorder;
-      expect(forma.borderRadius, BorderRadius.circular(20));
-      expect(forma.side, BorderSide.none);
+    test('le card hanno un bordo sottile del tema e raggio grande', () {
+      for (final l in Brightness.values) {
+        final tema = temaCenato(luminosita: l);
+        final forma = tema.cardTheme.shape! as RoundedRectangleBorder;
+        expect(forma.borderRadius, BorderRadius.circular(Raggi.l));
+        expect(forma.side.color, tema.extension<CenatoColori>()!.bordo);
+      }
+    });
+
+    test('tema scuro: palette scura registrata e luminosità scura', () {
+      final tema = temaCenato(luminosita: Brightness.dark);
+      expect(tema.brightness, Brightness.dark);
+      expect(tema.extension<CenatoColori>(), CenatoColori.scuro);
+      expect(tema.scaffoldBackgroundColor, CenatoColori.scuro.sfondo);
+    });
+
+    test('palette scura: contrasto AA per il testo (almeno 4,5:1)', () {
+      const c = CenatoColori.scuro;
+      final coppie = <String, double>{
+        'testo/superficie': _contrasto(c.testo, c.superficie),
+        'testo/sfondo': _contrasto(c.testo, c.sfondo),
+        'testoSecondario/superficie': _contrasto(
+          c.testoSecondario,
+          c.superficie,
+        ),
+        'testoSecondario/sfondo': _contrasto(c.testoSecondario, c.sfondo),
+        'sulPrimario/primario': _contrasto(c.sulPrimario, c.primario),
+        'primario/primarioTonale': _contrasto(c.primario, c.primarioTonale),
+        'primario/superficie': _contrasto(c.primario, c.superficie),
+        'errore/superficie': _contrasto(c.errore, c.superficie),
+        'errore/erroreTonale': _contrasto(c.errore, c.erroreTonale),
+        'avviso/avvisoTonale': _contrasto(c.avviso, c.avvisoTonale),
+        'sullEroe/eroeFine': _contrasto(c.sullEroe, c.eroeFine),
+        'sullEroe/eroeInizio': _contrasto(c.sullEroe, c.eroeInizio),
+      };
+      coppie.forEach((nome, rapporto) {
+        expect(rapporto, greaterThanOrEqualTo(4.5), reason: nome);
+      });
+      expect(_contrasto(c.bordoCampo, c.superficie), greaterThanOrEqualTo(3));
+      for (final colore in [
+        c.semaforoVerde,
+        c.semaforoGiallo,
+        c.semaforoRosso,
+        c.proteine,
+        c.carboidrati,
+        c.grassi,
+      ]) {
+        expect(_contrasto(colore, c.superficie), greaterThanOrEqualTo(3));
+      }
+    });
+
+    test('palette chiara: testo sulle intestazioni e macro leggibili', () {
+      const c = CenatoColori.chiaro;
+      expect(_contrasto(c.sullEroe, c.eroeInizio), greaterThanOrEqualTo(4.5));
+      expect(_contrasto(c.sullEroe, c.eroeFine), greaterThanOrEqualTo(4.5));
+      expect(_contrasto(c.accento, c.accentoTonale), greaterThanOrEqualTo(4.5));
+      for (final colore in [c.proteine, c.carboidrati, c.grassi]) {
+        expect(_contrasto(colore, c.superficie), greaterThanOrEqualTo(3));
+      }
     });
 
     test('i colori vengono solo dal tema: niente costanti fisse in lib', () {

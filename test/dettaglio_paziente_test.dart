@@ -67,7 +67,13 @@ void main() {
     expect(find.text('Prossima visita'), findsOneWidget);
     expect(find.text('Fissa visita'), findsOneWidget);
 
-    // Il semaforo si spiega al tocco.
+    // Il semaforo si spiega al tocco: si riporta in vista l'intestazione
+    // trascinando in giù sulla barra delle schede.
+    await tester.drag(
+      find.byKey(const Key('scheda-visite')),
+      const Offset(0, 800),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('semaforo-verde')));
     await tester.pumpAndSettle();
     expect(find.text('Come leggere il semaforo'), findsOneWidget);

@@ -3,7 +3,7 @@ import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../core/costanti/testi.dart';
 import '../../core/tema/tema.dart';
-import 'componenti.dart';
+import 'design.dart';
 
 /// Stato di caricamento (CLAUDE.md, "Come lavorare": caricamento, vuoto,
 /// errore). Al posto della sola rotellina, schede "scheletro" che
@@ -122,12 +122,12 @@ class StatoVuotoView extends StatelessWidget {
     final c = context.colori;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconaTonale(icona: icona, dimensione: 80),
-            const SizedBox(height: 20),
+            IllustrazioneVuota(icona: icona),
+            const SizedBox(height: Spazi.xxl),
             Text(titolo, textAlign: TextAlign.center, style: testo.titleLarge),
             const SizedBox(height: 8),
             Text(
@@ -164,17 +164,16 @@ class ErroreView extends StatelessWidget {
     final c = context.colori;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconaTonale(
-              icona: Icons.cloud_off_outlined,
+            IllustrazioneVuota(
+              icona: Icons.wifi_off_rounded,
               colore: c.errore,
               sfondo: c.erroreTonale,
-              dimensione: 80,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: Spazi.xxl),
             Text(
               Testi.erroreGenerico,
               textAlign: TextAlign.center,

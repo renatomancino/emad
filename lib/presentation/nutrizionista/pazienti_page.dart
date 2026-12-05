@@ -7,6 +7,7 @@ import '../../core/tema/tema.dart';
 import '../../domain/modelli/dashboard.dart';
 import '../../domain/modelli/paziente.dart';
 import '../../domain/modelli/piano.dart';
+import '../../domain/regole/aderenza.dart' show Semaforo;
 import '../../domain/repository/pazienti_repository.dart';
 import '../comuni/animazioni.dart';
 import '../comuni/campanella.dart';
@@ -17,6 +18,7 @@ import '../comuni/semaforo_view.dart';
 import '../comuni/segnaposto_page.dart';
 import '../comuni/stati_view.dart';
 import 'sponsor_card.dart';
+import '../comuni/design.dart';
 
 /// Filtro dell'elenco (RF_GI_6): Attivi / Archiviati / Tutti.
 enum FiltroPazienti {
@@ -241,6 +243,15 @@ class _PazientiPageState extends State<PazientiPage> {
             const SponsorCard(),
             const SizedBox(height: 16),
           ],
+          if (!nessunPaziente) ...[
+            _RiepilogoTriage(
+              attivi: [
+                for (final r in _righe)
+                  if (r.stato == StatoPaziente.attivo) r.semaforoAl(adesso),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
           SelettorePillole<FiltroPazienti>(
             opzioni: [
               for (final f in FiltroPazienti.values)
@@ -314,11 +325,7 @@ class _PazientiPageState extends State<PazientiPage> {
             ],
           if (inAttesa.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Text(
-              'Inviti in attesa',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
+            const TitoloSezione('Inviti in attesa'),
             for (final i in inAttesa) ...[
               RigaElenco(
                 leading: const IconaTonale(
@@ -364,13 +371,12 @@ class _RigaPaziente extends StatelessWidget {
     return RigaElenco(
       key: Key('paziente-${riga.id}'),
       onTap: onTap,
-      leading: CircleAvatar(
-        backgroundColor: archiviato ? c.bordo : c.primarioTonale,
-        foregroundColor: archiviato ? c.testoSecondario : c.primario,
-        child: Text(
-          riga.nome.isEmpty ? '?' : riga.nome[0],
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
+      // Anello del colore del semaforo: ripete la pillola a destra, che
+      // resta l'informazione con testo e icona (RNF_U_3).
+      leading: AvatarIniziali(
+        nome: riga.nome,
+        dimensione: 44,
+        anello: archiviato ? c.bordo : riga.semaforoAl(oggi).colore(context),
       ),
       titolo: riga.nome,
       sottotitolo: [
@@ -390,6 +396,114 @@ class _RigaPaziente extends StatelessWidget {
               semaforo: riga.semaforoAl(oggi),
               media: riga.media3Giorni,
             ),
+    );
+  }
+}
+
+/// Riepilogo del triage in cima alla dashboard: quanti pazienti attivi per
+/// colore del semaforo, con icona e nome (mai solo il colore). È un
+/// indicatore di attenzione, non una misura clinica (RF_GAD_2).
+class _RiepilogoTriage extends StatelessWidget {
+  const _RiepilogoTriage({required this.attivi});
+
+  final List<Semaforo> attivi;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colori;
+    final testo = Theme.of(context).textTheme;
+    int quanti(Semaforo s) => attivi.where((a) => a == s).length;
+    final daGuardare = quanti(Semaforo.rosso) + quanti(Semaforo.giallo);
+    return SchedaEroe(
+      key: const Key('riepilogo-triage'),
+      padding: const EdgeInsets.all(Spazi.l),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            daGuardare == 0
+                ? 'Tutti i pazienti sono in linea'
+                : daGuardare == 1
+                ? '1 paziente da guardare oggi'
+                : '$daGuardare pazienti da guardare oggi',
+            style: testo.titleMedium?.copyWith(color: c.sullEroe),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${attivi.length} attivi · media degli ultimi 3 giorni',
+            style: testo.bodySmall?.copyWith(
+              color: c.sullEroe.withValues(alpha: 0.82),
+            ),
+          ),
+          const SizedBox(height: Spazi.m),
+          LayoutBuilder(
+            builder: (context, vincoli) {
+              // Quattro riquadri in fila; con testo molto grande due per riga.
+              final perRiga =
+                  MediaQuery.textScalerOf(context).scale(10) / 10 > 1.3 ? 2 : 4;
+              final larghezza =
+                  (vincoli.maxWidth - 6 * (perRiga - 1)) / perRiga;
+              return Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final (s, etichetta) in const [
+                    (Semaforo.rosso, 'rossi'),
+                    (Semaforo.giallo, 'gialli'),
+                    (Semaforo.verde, 'verdi'),
+                    (Semaforo.nessunDato, 'senza dati'),
+                  ])
+                    SizedBox(
+                      width: larghezza,
+                      child: MergeSemantics(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: c.superficie,
+                            borderRadius: BorderRadius.circular(Raggi.m),
+                          ),
+                          child: Column(
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      s.icona,
+                                      size: 16,
+                                      color: s.colore(context),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '${quanti(s)}',
+                                      style: testo.titleLarge,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                etichetta,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: testo.labelSmall?.copyWith(
+                                  color: c.testoSecondario,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }

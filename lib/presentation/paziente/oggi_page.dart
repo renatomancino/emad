@@ -17,6 +17,7 @@ import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
 import '../comuni/campanella.dart';
 import '../comuni/componenti.dart';
 import '../comuni/controlli.dart';
+import '../comuni/design.dart';
 import '../comuni/formato_data.dart';
 import '../comuni/segnaposto_page.dart' show IntestazioneSezione;
 import '../comuni/stati_view.dart';
@@ -253,6 +254,7 @@ class _OggiPageState extends State<OggiPage> {
         if (soloData(salvato.data) == _data) _registrati[chiave] = salvato;
         _inSospeso.remove(chiave);
       });
+      Aptico.conferma();
       _avvisa(
         '${pasto.tipo.etichetta}: ${salvato.stato.etichetta.toLowerCase()}, salvato.',
       );
@@ -426,8 +428,8 @@ class _Vuoto extends StatelessWidget {
       padding: const EdgeInsets.only(top: 48),
       child: Column(
         children: [
-          IconaTonale(icona: icona, dimensione: 80),
-          const SizedBox(height: 20),
+          IllustrazioneVuota(icona: icona),
+          const SizedBox(height: Spazi.xxl),
           Text(titolo, textAlign: TextAlign.center, style: testo.titleLarge),
           const SizedBox(height: 8),
           Text(
@@ -468,57 +470,139 @@ class _Riepilogo extends StatelessWidget {
         .length;
     final kcalPiano = macroGiorno(giorno).kcal;
     final o = obiettivi;
-    return Card(
+    final quota = previsti == 0 ? 0.0 : fatti / previsti;
+    final sullEroe = c.sullEroe;
+    final secondario = sullEroe.withValues(alpha: 0.82);
+    return SchedaEroe(
       key: const Key('riepilogo-oggi'),
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '$fatti di $previsti pasti segnati${ieri ? ' ieri' : ''}',
-              style: testo.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            // Barra decorativa: il numero è già nel titolo sopra, quindi la
-            // si nasconde al lettore di schermo (eviterebbe una ripetizione).
-            ExcludeSemantics(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: previsti == 0 ? 0 : fatti / previsti,
-                  minHeight: 8,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              // L'anello ripete il numero del titolo: decorativo.
+              ExcludeSemantics(
+                child: AnelloProgresso(
+                  valore: quota,
+                  dimensione: 84,
+                  spessore: 9,
+                  colore: sullEroe,
+                  traccia: sullEroe.withValues(alpha: 0.2),
+                  child: Text(
+                    '$fatti/$previsti',
+                    style: testo.titleLarge?.copyWith(color: sullEroe),
+                  ),
                 ),
               ),
+              const SizedBox(width: Spazi.l),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$fatti di $previsti pasti segnati${ieri ? ' ieri' : ''}',
+                      style: testo.titleMedium?.copyWith(color: sullEroe),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      fatti == previsti
+                          ? 'Giornata completa, ottimo lavoro.'
+                          : 'Segna ogni pasto con un tocco.',
+                      style: testo.bodyMedium?.copyWith(color: secondario),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Spazi.l),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final p in giorno.pasti)
+                _PastoMini(tipo: p.tipo, stato: registrati[p.chiave]?.stato),
+            ],
+          ),
+          const SizedBox(height: Spazi.l),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: sullEroe.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(Raggi.m),
             ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            child: Row(
               children: [
-                for (final p in giorno.pasti)
-                  PillolaStato(
-                    stato: registrati[p.chiave]?.stato,
-                    testo: p.tipo.etichetta,
+                Icon(
+                  Icons.local_fire_department_outlined,
+                  size: 20,
+                  color: sullEroe,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Piano del giorno: ${kcalPiano.round()} kcal'
+                        '${o == null ? '' : ' · obiettivo ${o.kcal} kcal'}',
+                        style: testo.labelLarge?.copyWith(color: sullEroe),
+                      ),
+                      if (o != null)
+                        Text(
+                          'Proteine ${formattaValore(o.proteineG)} g · carboidrati '
+                          '${formattaValore(o.carboidratiG)} g · grassi '
+                          '${formattaValore(o.grassiG)} g',
+                          style: testo.bodySmall?.copyWith(color: secondario),
+                        ),
+                    ],
                   ),
+                ),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              'Piano del giorno: ${kcalPiano.round()} kcal'
-              '${o == null ? '' : ' · obiettivo ${o.kcal} kcal'}',
-              style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
-            ),
-            if (o != null)
-              Text(
-                'Proteine ${formattaValore(o.proteineG)} g · carboidrati '
-                '${formattaValore(o.carboidratiG)} g · grassi '
-                '${formattaValore(o.grassiG)} g',
-                style: testo.bodySmall?.copyWith(color: c.testoSecondario),
-              ),
-          ],
-        ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pillola di un pasto nel riepilogo: icona dello stato (o cerchio vuoto)
+/// e nome del pasto, chiara sopra la sfumatura verde.
+class _PastoMini extends StatelessWidget {
+  const _PastoMini({required this.tipo, required this.stato});
+
+  final TipoPasto tipo;
+  final StatoCheckIn? stato;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colori;
+    final s = stato;
+    final fatto = s != null;
+    final coloreIcona = s == null ? c.sullEroe : s.colore(context);
+    return AnimatedContainer(
+      duration: Durate.media,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: fatto ? c.sullEroe : c.sullEroe.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            s?.icona ?? Icons.radio_button_unchecked,
+            size: 16,
+            color: coloreIcona,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            tipo.etichetta,
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: fatto ? c.eroeFine : c.sullEroe),
+          ),
+        ],
       ),
     );
   }
@@ -585,38 +669,79 @@ class _PastoCheckIn extends StatelessWidget {
     final alimenti = pasto.voci
         .map((v) => '${v.alimento.nome} ${formattaValore(v.quantitaG)} g')
         .join(' · ');
-    return Card(
-      margin: EdgeInsets.zero,
+    final segnato = r != null;
+    return AnimatedContainer(
+      duration: Durate.media,
+      decoration: BoxDecoration(
+        color: c.superficie,
+        borderRadius: BorderRadius.circular(Raggi.l),
+        border: Border.all(
+          color: segnato
+              ? r.stato.colore(context).withValues(alpha: 0.45)
+              : c.bordo,
+        ),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Spazi.l),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text(pasto.tipo.etichetta, style: testo.titleMedium),
+                IconaTonale(
+                  icona: pasto.tipo.icona,
+                  dimensione: 44,
+                  colore: segnato ? r.stato.colore(context) : null,
+                  sfondo: segnato
+                      ? r.stato.colore(context).withValues(alpha: 0.13)
+                      : null,
                 ),
-                if (r != null) PillolaStato(stato: r.stato),
+                const SizedBox(width: Spazi.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(pasto.tipo.etichetta, style: testo.titleMedium),
+                      Text(
+                        [
+                          if (pasto.orario != null) 'alle ${pasto.orario}',
+                          '${macroPasto(pasto).kcal.round()} kcal',
+                        ].join(' · '),
+                        style: testo.bodyMedium?.copyWith(
+                          color: c.testoSecondario,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                AnimatedSwitcher(
+                  duration: Durate.media,
+                  transitionBuilder: (figlio, a) =>
+                      ScaleTransition(scale: a, child: figlio),
+                  child: r == null
+                      ? const SizedBox.shrink()
+                      : PillolaStato(key: ValueKey(r.stato), stato: r.stato),
+                ),
               ],
             ),
-            Text(
-              [
-                if (pasto.orario != null) 'alle ${pasto.orario}',
-                '${macroPasto(pasto).kcal.round()} kcal',
-              ].join(' · '),
-              style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
+            const SizedBox(height: Spazi.m),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: c.superficieAlta,
+                borderRadius: BorderRadius.circular(Raggi.m),
+              ),
+              child: Text(alimenti, style: testo.bodyMedium),
             ),
-            const SizedBox(height: 4),
-            Text(alimenti, style: testo.bodyMedium),
             if (dettaglio != null && dettaglio.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 dettaglio,
                 style: testo.bodySmall?.copyWith(color: c.testoSecondario),
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: Spazi.m),
             if (inCorso)
               const Padding(
                 padding: EdgeInsets.only(bottom: 8),
@@ -624,26 +749,40 @@ class _PastoCheckIn extends StatelessWidget {
                   semanticsLabel: 'Salvataggio in corso',
                 ),
               ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final s in StatoCheckIn.values)
-                  _PulsanteStato(
-                    stato: s,
-                    selezionato: r?.stato == s,
-                    // Niente alternativa se il piano non ne prevede.
-                    abilitato:
-                        modificabile &&
-                        !inCorso &&
-                        (s != StatoCheckIn.alternativa || _haAlternative),
-                    onTap: () => onScegli(s),
-                  ),
-              ],
+            LayoutBuilder(
+              builder: (context, vincoli) {
+                // Due colonne: pulsanti grandi e allineati. Con testo molto
+                // ingrandito si passa a una colonna sola.
+                final duePerRiga =
+                    MediaQuery.textScalerOf(context).scale(10) / 10 <= 1.3;
+                final larghezza = duePerRiga
+                    ? (vincoli.maxWidth - 8) / 2
+                    : vincoli.maxWidth;
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final s in StatoCheckIn.values)
+                      SizedBox(
+                        width: larghezza,
+                        child: _PulsanteStato(
+                          stato: s,
+                          selezionato: r?.stato == s,
+                          // Niente alternativa se il piano non ne prevede.
+                          abilitato:
+                              modificabile &&
+                              !inCorso &&
+                              (s != StatoCheckIn.alternativa || _haAlternative),
+                          onTap: () => onScegli(s),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
             if (!_haAlternative)
               Padding(
-                padding: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   'Per questo pasto il piano non prevede alternative.',
                   style: testo.bodySmall?.copyWith(color: c.testoSecondario),
@@ -681,22 +820,46 @@ class _PulsanteStato extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colori;
     final colore = stato.colore(context);
+    final testo = Theme.of(context).textTheme.labelLarge;
     return Semantics(
       selected: selezionato,
       child: ChoiceChip(
         key: Key('stato-${stato.valoreDb}'),
-        avatar: Icon(stato.icona, color: colore, size: 20),
-        label: Text(stato.etichetta),
+        avatar: Icon(
+          stato.icona,
+          color: selezionato ? c.superficie : colore,
+          size: 20,
+        ),
+        label: SizedBox(
+          width: double.infinity,
+          child: Text(
+            stato.etichetta,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        labelStyle: testo?.copyWith(
+          color: selezionato ? c.superficie : c.testo,
+          fontWeight: FontWeight.w700,
+        ),
         selected: selezionato,
         showCheckmark: false,
-        selectedColor: colore.withValues(alpha: 0.18),
-        side: BorderSide(
-          color: selezionato ? colore : context.colori.bordoCampo,
+        backgroundColor: c.superficie,
+        selectedColor: colore,
+        side: BorderSide(color: selezionato ? colore : c.bordo),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Raggi.m),
         ),
         materialTapTargetSize: MaterialTapTargetSize.padded,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        onSelected: abilitato ? (_) => onTap() : null,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        onSelected: abilitato
+            ? (_) {
+                Aptico.selezione();
+                onTap();
+              }
+            : null,
       ),
     );
   }

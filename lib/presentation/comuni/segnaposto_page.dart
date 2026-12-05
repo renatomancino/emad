@@ -41,7 +41,24 @@ class IntestazioneSezione extends StatelessWidget
       toolbarHeight: 96,
       backgroundColor: c.sfondo,
       titleSpacing: 20,
-      actions: azioni,
+      actionsPadding: const EdgeInsets.only(right: 12),
+      // Azioni (campanella, profilo) in cerchi chiari con bordo sottile.
+      actions: [
+        for (final a in azioni)
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: IconButtonTheme(
+              data: IconButtonThemeData(
+                style: IconButton.styleFrom(
+                  backgroundColor: c.superficie,
+                  foregroundColor: c.testo,
+                  side: BorderSide(color: c.bordo),
+                ),
+              ),
+              child: a,
+            ),
+          ),
+      ],
       title: MediaQuery.withClampedTextScaling(
         maxScaleFactor: scalaTestoMassima,
         child: Column(

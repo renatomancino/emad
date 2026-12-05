@@ -246,8 +246,15 @@ void main() {
         ),
       );
       expect(tester.takeException(), isNull);
-      expect(find.byType(RigaElenco), findsNWidgets(2));
+      // Sopra l'elenco c'è il riepilogo del triage: si scorre fino a Marco.
+      await tester.scrollUntilVisible(
+        find.text('Marco'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.byType(RigaElenco), findsWidgets);
       expect(find.text('Marco'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('piano Free: scheda sponsor senza overflow', (tester) async {

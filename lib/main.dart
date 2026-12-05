@@ -182,6 +182,8 @@ class _CenatoAppState extends State<CenatoApp> {
       title: Testi.nomeApp,
       debugShowCheckedModeBanner: false,
       theme: temaCenato(),
+      darkTheme: temaCenato(luminosita: Brightness.dark),
+      themeMode: ThemeMode.system,
       routerConfig: _router,
     );
   }
@@ -199,6 +201,7 @@ class CenatoErroreApp extends StatelessWidget {
       title: Testi.nomeApp,
       debugShowCheckedModeBanner: false,
       theme: temaCenato(),
+      darkTheme: temaCenato(luminosita: Brightness.dark),
       home: SchermataErroreConfigurazione(messaggio: messaggio),
     );
   }

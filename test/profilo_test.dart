@@ -1,5 +1,6 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cenato/presentation/comuni/design.dart';
 import 'package:cenato/presentation/comuni/barra_navigazione.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -279,7 +280,7 @@ void main() {
       return finte;
     }
 
-    testWidgets('nutrizionista: disponibilità in una riga elenco', (
+    testWidgets('nutrizionista: disponibilità in una voce di gruppo', (
       tester,
     ) async {
       await avviaStretto(tester, Ruolo.nutrizionista);
@@ -287,7 +288,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         tester.widget(find.byKey(const Key('apri-disponibilita'))),
-        isA<RigaElenco>(),
+        isA<VoceGruppo>(),
       );
     });
 
@@ -305,12 +306,14 @@ void main() {
       },
     );
 
-    testWidgets('paziente: profilo con righe e icone tonali', (tester) async {
+    testWidgets('paziente: profilo con avatar e voci di gruppo', (
+      tester,
+    ) async {
       await avviaStretto(tester, Ruolo.paziente);
       await apriProfiloPaziente(tester);
       expect(tester.takeException(), isNull);
-      expect(find.byType(RigaElenco), findsOneWidget);
-      expect(find.byType(IconaTonale), findsWidgets);
+      expect(find.byType(VoceGruppo), findsOneWidget);
+      expect(find.byType(AvatarIniziali), findsOneWidget);
       // Dal fondo della pagina si arriva ancora a "Elimina il mio account".
       await tocca(tester, find.byKey(const Key('apri-elimina-account')));
       expect(tester.takeException(), isNull);
@@ -352,7 +355,7 @@ void main() {
         );
         expect(tester.takeException(), isNull, reason: voce);
       }
-      expect(find.byType(IconaTonale), findsOneWidget);
+      expect(find.byType(IllustrazioneVuota), findsOneWidget);
     });
   });
 }

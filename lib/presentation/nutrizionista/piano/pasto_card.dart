@@ -5,6 +5,8 @@ import '../../../domain/modelli/piano_alimentare.dart';
 import '../../../domain/regole/calcoli_piano.dart';
 import '../alimenti/ricerca_alimento.dart' show formattaValore;
 import 'riepilogo_giorno.dart' show kcalTesto;
+import '../../paziente/check_in_stile.dart' show IconaPasto;
+import '../../comuni/componenti.dart';
 
 /// Testo delle alternative di una voce: "Alternative: Fette biscottate 35 g".
 String testoAlternative(VocePiano voce) => voce.alternative.isEmpty
@@ -112,6 +114,8 @@ class IntestazionePasto extends StatelessWidget {
     final macro = macroPasto(pasto);
     return Row(
       children: [
+        IconaTonale(icona: pasto.tipo.icona, dimensione: 40),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

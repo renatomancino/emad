@@ -23,6 +23,7 @@ import '../comuni/segnaposto_page.dart' show IntestazioneSezione;
 import '../comuni/stati_view.dart';
 import '../nutrizionista/alimenti/ricerca_alimento.dart' show formattaValore;
 import 'commenti_page.dart' show riferimentoCommento;
+import '../comuni/design.dart';
 
 /// Testi della sezione Andamento (in un punto solo, così i test li trovano).
 abstract final class TestiAndamento {
@@ -379,34 +380,29 @@ class _AndamentoPageState extends State<AndamentoPage> {
           ),
           if (!widget.perNutrizionista) ...[
             const SizedBox(height: 12),
-            Card(
-              margin: EdgeInsets.zero,
-              child: ListTile(
-                key: const Key('apri-commenti'),
-                leading: const Icon(Icons.chat_bubble_outline),
-                title: const Text(TestiAndamento.commenti),
-                subtitle: Text(
-                  _nonLetti(dati) > 0
+            GruppoVoci(
+              voci: [
+                VoceGruppo(
+                  key: const Key('apri-commenti'),
+                  icona: Icons.chat_bubble_outline,
+                  titolo: TestiAndamento.commenti,
+                  sottotitolo: _nonLetti(dati) > 0
                       ? '${_nonLetti(dati)} nuovi'
                       : 'Tutti i commenti del nutrizionista',
+                  sfondo: _nonLetti(dati) > 0
+                      ? context.colori.accentoTonale
+                      : null,
+                  colore: _nonLetti(dati) > 0 ? context.colori.accento : null,
+                  onTap: () => context.push(Rotte.pazienteCommenti),
                 ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(Rotte.pazienteCommenti),
-              ),
-            ),
-          ],
-          if (!widget.perNutrizionista) ...[
-            const SizedBox(height: 12),
-            Card(
-              margin: EdgeInsets.zero,
-              child: ListTile(
-                key: const Key('apri-storico'),
-                leading: const Icon(Icons.history),
-                title: const Text(TestiAndamento.storico),
-                subtitle: const Text('Come sono andati i giorni passati'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(Rotte.pazienteStorico),
-              ),
+                VoceGruppo(
+                  key: const Key('apri-storico'),
+                  icona: Icons.history,
+                  titolo: TestiAndamento.storico,
+                  sottotitolo: 'Come sono andati i giorni passati',
+                  onTap: () => context.push(Rotte.pazienteStorico),
+                ),
+              ],
             ),
           ],
         ],
@@ -445,81 +441,128 @@ class _Riepilogo extends StatelessWidget {
       Tendenza.stabile => (Icons.trending_flat, c.testoSecondario),
       null => (Icons.remove, c.testoSecondario),
     };
-    return Card(
-      key: const Key('riepilogo-andamento'),
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final chiaro = c.sullEroe;
+    final secondario = chiaro.withValues(alpha: 0.82);
+    final etichetta = testo.labelLarge?.copyWith(color: secondario);
+    final valoreGrande = testo.headlineMedium?.copyWith(color: chiaro);
+    final nota = testo.bodySmall?.copyWith(color: secondario);
+    final peso = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            Text('Peso attuale', style: testo.labelLarge),
-            if (v == null)
-              Text(
-                solaLettura
-                    ? TestiAndamento.senzaPesoSolaLettura
-                    : TestiAndamento.senzaPeso,
-                style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
-              )
-            else ...[
-              Text(
-                '${formattaValore(v.attuale.valoreKg)} kg',
-                key: const Key('peso-attuale'),
-                style: testo.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text(
-                v.sola
-                    ? 'Prima misura, del ${FormatoData.breve(v.attuale.data)}'
-                    : '${v.differenzaKg > 0 ? '+' : ''}'
-                          '${formattaValore(v.differenzaKg)} kg dall\'inizio '
-                          '(dal ${FormatoData.breve(v.iniziale.data)})',
-                key: const Key('variazione-peso'),
-                style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
-              ),
-            ],
-            const Divider(height: 24),
-            Text('Aderenza dell\'ultima settimana', style: testo.labelLarge),
-            if (giorniDati == 0)
-              // Nessun check-in mai: lo 0% calcolato sui giorni del piano
-              // confonderebbe (la dashboard qui dice "Nessun dato").
-              Text(
-                TestiAndamento.senzaCheckIn,
-                key: const Key('aderenza-senza-check-in'),
-                style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
-              )
-            else if (ultima == null)
-              Text(
-                TestiAndamento.pochiGiorni,
-                style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
-              )
-            else ...[
-              Row(
-                children: [
-                  Text(
-                    '${(ultima * 100).round()}%',
-                    key: const Key('aderenza-ultima'),
-                    style: testo.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(icona, color: colore),
-                ],
-              ),
-              Text(
-                giorniDati < 7 || d == null
-                    ? TestiAndamento.pochiGiorni
-                    : '${d > 0 ? '+' : ''}$d punti rispetto alla settimana '
-                          'precedente (${(confronto.precedente! * 100).round()}%)',
-                key: const Key('confronto-settimane'),
-                style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
-              ),
-            ],
+            Icon(Icons.monitor_weight_outlined, size: 18, color: secondario),
+            const SizedBox(width: 6),
+            Flexible(child: Text('Peso attuale', style: etichetta)),
           ],
         ),
-      ),
+        const SizedBox(height: 6),
+        if (v == null)
+          Text(
+            solaLettura
+                ? TestiAndamento.senzaPesoSolaLettura
+                : TestiAndamento.senzaPeso,
+            style: testo.bodyMedium?.copyWith(color: chiaro),
+          )
+        else ...[
+          Text(
+            '${formattaValore(v.attuale.valoreKg)} kg',
+            key: const Key('peso-attuale'),
+            style: valoreGrande,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            v.sola
+                ? 'Prima misura, del ${FormatoData.breve(v.attuale.data)}'
+                : '${v.differenzaKg > 0 ? '+' : ''}'
+                      '${formattaValore(v.differenzaKg)} kg dall\'inizio '
+                      '(dal ${FormatoData.breve(v.iniziale.data)})',
+            key: const Key('variazione-peso'),
+            style: nota,
+          ),
+        ],
+      ],
+    );
+    final aderenza = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.insights_outlined, size: 18, color: secondario),
+            const SizedBox(width: 6),
+            Flexible(child: Text('Aderenza 7 giorni', style: etichetta)),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (giorniDati == 0)
+          // Nessun check-in mai: lo 0% calcolato sui giorni del piano
+          // confonderebbe (la dashboard qui dice "Nessun dato").
+          Text(
+            TestiAndamento.senzaCheckIn,
+            key: const Key('aderenza-senza-check-in'),
+            style: testo.bodyMedium?.copyWith(color: chiaro),
+          )
+        else if (ultima == null)
+          Text(
+            TestiAndamento.pochiGiorni,
+            style: testo.bodyMedium?.copyWith(color: chiaro),
+          )
+        else ...[
+          Row(
+            children: [
+              Text(
+                '${(ultima * 100).round()}%',
+                key: const Key('aderenza-ultima'),
+                style: valoreGrande,
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: chiaro,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icona, color: colore, size: 18),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            giorniDati < 7 || d == null
+                ? TestiAndamento.pochiGiorni
+                : '${d > 0 ? '+' : ''}$d punti rispetto alla settimana '
+                      'precedente (${(confronto.precedente! * 100).round()}%)',
+            key: const Key('confronto-settimane'),
+            style: nota,
+          ),
+        ],
+      ],
+    );
+    final impilato = MediaQuery.textScalerOf(context).scale(10) / 10 > 1.3;
+    return SchedaEroe(
+      key: const Key('riepilogo-andamento'),
+      child: impilato
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                peso,
+                Divider(height: 28, color: chiaro.withValues(alpha: 0.2)),
+                aderenza,
+              ],
+            )
+          : IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: peso),
+                  VerticalDivider(
+                    width: 28,
+                    color: chiaro.withValues(alpha: 0.2),
+                  ),
+                  Expanded(child: aderenza),
+                ],
+              ),
+            ),
     );
   }
 }
