@@ -210,6 +210,7 @@ class _AndamentoPageState extends State<AndamentoPage> {
       adesso: widget.adesso(),
     );
     if (salvata == null || !mounted) return;
+    Aptico.conferma();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

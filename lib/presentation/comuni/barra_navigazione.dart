@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/tema/tema.dart';
+import 'design.dart';
 
 /// Una voce della [BarraNavigazione].
 class VoceNavigazione {
@@ -123,7 +124,10 @@ class BarraNavigazione extends StatelessWidget {
                               child: _Voce(
                                 voce: v,
                                 selezionata: i == indice,
-                                onTap: () => onSelezione(i),
+                                onTap: () {
+                                  if (i != indice) Aptico.selezione();
+                                  onSelezione(i);
+                                },
                               ),
                             ),
                         ],

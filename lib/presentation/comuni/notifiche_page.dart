@@ -173,9 +173,9 @@ class _NotifichePageState extends State<NotifichePage> {
             )
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               itemCount: elenco.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, i) => _RigaNotifica(
                 notifica: elenco[i],
                 oggi: widget.adesso(),
@@ -222,31 +222,52 @@ class _RigaNotifica extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final c = context.colori;
     final nuova = notifica.nonLetta;
-    return ListTile(
-      key: Key('notifica-${notifica.id}'),
-      onTap: onTap,
-      tileColor: nuova ? c.primarioTonale : null,
-      leading: Icon(_icona, color: nuova ? c.primario : c.testoSecondario),
-      title: Text(
-        notifica.titolo,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: t.bodyLarge?.copyWith(
-          fontWeight: nuova ? FontWeight.w600 : FontWeight.w400,
-        ),
+    // Card per notifica: le nuove hanno fondo tenue, icona piena e pallino.
+    return Material(
+      color: nuova ? c.primarioTonale : c.superficie,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Raggi.l),
+        side: BorderSide(color: nuova ? c.primarioTonale : c.bordo),
       ),
-      subtitle: Text(_quando),
-      trailing: nuova
-          ? Container(
-              key: const Key('notifica-non-letta'),
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: c.primario,
-                shape: BoxShape.circle,
-              ),
-            )
-          : null,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        key: Key('notifica-${notifica.id}'),
+        onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        leading: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: nuova ? c.primario : c.superficieAlta,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            _icona,
+            size: 22,
+            color: nuova ? c.sulPrimario : c.testoSecondario,
+          ),
+        ),
+        title: Text(
+          notifica.titolo,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: t.bodyLarge?.copyWith(
+            fontWeight: nuova ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+        subtitle: Text(_quando),
+        trailing: nuova
+            ? Container(
+                key: const Key('notifica-non-letta'),
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: c.accento,
+                  shape: BoxShape.circle,
+                ),
+              )
+            : null,
+      ),
     );
   }
 }
