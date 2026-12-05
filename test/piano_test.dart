@@ -615,6 +615,15 @@ void main() {
       WidgetTester tester, [
       String nome = 'Marco',
     ]) async {
+      // Sopra l'elenco c'è il riepilogo del triage: si scorre fino al nome.
+      await tester.scrollUntilVisible(
+        find.text(nome),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      // In cima alla vista, lontano dalla barra in basso e da "Invita".
+      await tester.ensureVisible(find.text(nome));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(nome));
       await tester.pumpAndSettle();
       // Dal dettaglio paziente, azione rapida (UC_GAD_2).
@@ -1124,6 +1133,8 @@ void main() {
         -300,
         scrollable: scorrevole,
       );
+      await tester.ensureVisible(find.text('Fiocchi di avena'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Fiocchi di avena'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

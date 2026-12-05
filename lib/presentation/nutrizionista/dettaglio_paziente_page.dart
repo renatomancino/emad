@@ -26,6 +26,7 @@ import '../paziente/andamento_page.dart';
 import 'aderenza_per_pasto_view.dart';
 import 'commento_sheet.dart';
 import '../paziente/storico_page.dart';
+import '../comuni/design.dart';
 
 /// Sezioni del dettaglio paziente (UC_GAD_2, RF_GAD_3); "Per pasto" è
 /// l'aderenza per pasto (UC_GM_3, RF_GM_5).
@@ -249,15 +250,6 @@ class _DettaglioPazientePageState extends State<DettaglioPazientePage>
             ],
           ),
         ],
-        bottom: TabBar(
-          controller: _schede,
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          tabs: [
-            for (final s in SezioneDettaglio.values)
-              Tab(key: Key('scheda-${s.name}'), text: s.etichetta),
-          ],
-        ),
       ),
       body: NestedScrollView(
         headerSliverBuilder: (context, _) => [
@@ -278,6 +270,22 @@ class _DettaglioPazientePageState extends State<DettaglioPazientePage>
                       onVisita: _fissaVisita,
                       onCommenta: _commenta,
                     ),
+            ),
+          ),
+          // Schede sotto l'intestazione, fisse in alto quando si scorre.
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _SchedeFisse(
+              colore: context.colori.sfondo,
+              barra: TabBar(
+                controller: _schede,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: [
+                  for (final s in SezioneDettaglio.values)
+                    Tab(key: Key('scheda-${s.name}'), text: s.etichetta),
+                ],
+              ),
             ),
           ),
         ],
@@ -358,53 +366,106 @@ class _Intestazione extends StatelessWidget {
     TextStyle? secondario = testo.bodyMedium?.copyWith(
       color: c.testoSecondario,
     );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    Widget info(IconData icona, String testoRiga) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              EtichettaStato(
-                testo: riga.stato.etichetta,
-                tono: archiviato ? TonoStato.neutro : TonoStato.positivo,
-              ),
-              // Archiviati fuori dal semaforo, come nella dashboard.
-              if (!archiviato)
-                PillolaSemaforo(
-                  semaforo: riga.semaforoAl(oggi),
-                  media: riga.media3Giorni,
-                  onTap: () => mostraSpiegazioneSemaforo(context),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            ultimo == null
-                ? 'Nessun check-in'
-                : 'Ultimo check-in: ${FormatoData.relativa(ultimo, oggi)}',
-            style: secondario,
-          ),
-          Text(
-            prossima == null
-                ? 'Nessuna visita fissata'
-                : 'Prossima visita: ${FormatoData.conOra(prossima)}',
-            style: secondario,
-          ),
-          if (ultima != null)
-            Text(
-              'Ultima visita: ${FormatoData.conOra(ultima)}',
-              style: secondario,
-            ),
-          const SizedBox(height: 12),
-          azioni,
+          Icon(icona, size: 18, color: c.testoSecondario),
+          const SizedBox(width: 8),
+          Expanded(child: Text(testoRiga, style: secondario)),
         ],
       ),
     );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(Spazi.l),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  AvatarIniziali(
+                    nome: riga.nome,
+                    dimensione: 56,
+                    anello: archiviato
+                        ? c.bordo
+                        : riga.semaforoAl(oggi).colore(context),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        EtichettaStato(
+                          testo: riga.stato.etichetta,
+                          tono: archiviato
+                              ? TonoStato.neutro
+                              : TonoStato.positivo,
+                        ),
+                        // Archiviati fuori dal semaforo, come nella dashboard.
+                        if (!archiviato)
+                          PillolaSemaforo(
+                            semaforo: riga.semaforoAl(oggi),
+                            media: riga.media3Giorni,
+                            onTap: () => mostraSpiegazioneSemaforo(context),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              info(
+                Icons.check_circle_outline,
+                ultimo == null
+                    ? 'Nessun check-in'
+                    : 'Ultimo check-in: ${FormatoData.relativa(ultimo, oggi)}',
+              ),
+              info(
+                Icons.event_outlined,
+                prossima == null
+                    ? 'Nessuna visita fissata'
+                    : 'Prossima visita: ${FormatoData.conOra(prossima)}',
+              ),
+              if (ultima != null)
+                info(
+                  Icons.history,
+                  'Ultima visita: ${FormatoData.conOra(ultima)}',
+                ),
+              const SizedBox(height: Spazi.l),
+              azioni,
+            ],
+          ),
+        ),
+      ),
+    );
   }
+}
+
+/// Barra delle schede fissata in alto sotto l'intestazione del paziente.
+class _SchedeFisse extends SliverPersistentHeaderDelegate {
+  _SchedeFisse({required this.barra, required this.colore});
+
+  final TabBar barra;
+  final Color colore;
+
+  @override
+  double get minExtent => barra.preferredSize.height;
+
+  @override
+  double get maxExtent => barra.preferredSize.height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
+      ColoredBox(color: colore, child: barra);
+
+  @override
+  bool shouldRebuild(_SchedeFisse old) =>
+      old.barra != barra || old.colore != colore;
 }
 
 /// Azioni rapide (RF_GAD_3) per un paziente attivo. Etichette brevi, che
@@ -427,15 +488,50 @@ class _AzioniRapide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget azione(IconData icona, String testo, VoidCallback onTap, [Key? k]) =>
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: ActionChip(
-            key: k,
-            avatar: Icon(icona, size: 18),
-            label: Text(testo),
-            onPressed: onTap,
-          ),
-        );
+        _AzioneRotonda(chiave: k, icona: icona, etichetta: testo, onTap: onTap);
+    // Cinque azioni in fila come pulsanti tondi; con testo molto grande
+    // vanno a capo (Wrap) invece di uscire dallo schermo.
+    if (MediaQuery.textScalerOf(context).scale(10) / 10 <= 1.3) {
+      return Row(
+        key: const Key('azioni-rapide'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final a in [
+            azione(
+              Icons.chat_bubble_outline,
+              'Commenta',
+              onCommenta,
+              const Key('azione-commenta'),
+            ),
+            azione(
+              Icons.restaurant_menu,
+              'Piano',
+              onPiano,
+              const Key('azione-piano'),
+            ),
+            azione(
+              Icons.track_changes_outlined,
+              'Obiettivi',
+              onObiettivi,
+              const Key('azione-obiettivi'),
+            ),
+            azione(
+              Icons.monitor_weight_outlined,
+              'Peso',
+              onPeso,
+              const Key('azione-peso'),
+            ),
+            azione(
+              Icons.event_outlined,
+              'Visita',
+              onVisita,
+              const Key('azione-visita'),
+            ),
+          ])
+            Expanded(child: a),
+        ],
+      );
+    }
     return Wrap(
       key: const Key('azioni-rapide'),
       runSpacing: 4,
@@ -471,6 +567,65 @@ class _AzioniRapide extends StatelessWidget {
           const Key('azione-visita'),
         ),
       ],
+    );
+  }
+}
+
+/// Azione rapida: cerchio tonale con icona e nome sotto. Area di tocco
+/// ampia (tutta la colonna), feedback aptico al tocco.
+class _AzioneRotonda extends StatelessWidget {
+  const _AzioneRotonda({
+    required this.chiave,
+    required this.icona,
+    required this.etichetta,
+    required this.onTap,
+  });
+
+  final Key? chiave;
+  final IconData icona;
+  final String etichetta;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colori;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        key: chiave,
+        borderRadius: BorderRadius.circular(Raggi.m),
+        onTap: () {
+          Aptico.selezione();
+          onTap();
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: c.primarioTonale,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icona, color: c.primario, size: 22),
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  etichetta,
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

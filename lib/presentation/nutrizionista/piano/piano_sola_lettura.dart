@@ -172,7 +172,7 @@ class _MacroPasto extends StatelessWidget {
     // numero attaccato alla "g" quando il testo grande va a capo.
     String g(double v) => '${formattaValore(arrotonda1(v))}\u00A0g';
     return Padding(
-      padding: const EdgeInsets.only(top: 2),
+      padding: const EdgeInsets.only(top: 6, left: 52),
       child: Text(
         'Proteine ${g(m.proteineG)} · Carboidrati ${g(m.carboidratiG)} · '
         'Grassi ${g(m.grassiG)}',

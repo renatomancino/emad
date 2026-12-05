@@ -11,11 +11,11 @@ import '../../domain/modelli/obiettivi.dart';
 import '../../domain/modelli/piano_alimentare.dart';
 import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
 import '../comuni/campanella.dart';
-import '../comuni/componenti.dart';
 import '../comuni/segnaposto_page.dart' show IntestazioneSezione;
 import '../comuni/stati_view.dart';
 import '../nutrizionista/alimenti/ricerca_alimento.dart' show formattaValore;
 import '../nutrizionista/piano/piano_sola_lettura.dart';
+import '../comuni/design.dart';
 
 /// Testi della sezione Dieta (in un punto solo, così i test li ritrovano).
 abstract final class TestiDieta {
@@ -220,8 +220,8 @@ class _StatoVuotoDieta extends StatelessWidget {
     return Column(
       key: const Key('dieta-vuota'),
       children: [
-        const IconaTonale(icona: Icons.restaurant_menu, dimensione: 80),
-        const SizedBox(height: 20),
+        const IllustrazioneVuota(icona: Icons.restaurant_menu),
+        const SizedBox(height: Spazi.xxl),
         Text(
           TestiDieta.vuotoTitolo,
           textAlign: TextAlign.center,
@@ -261,43 +261,69 @@ class _IntestazioneDieta extends StatelessWidget {
       // UI_GP_1, invece di stringersi attorno ai quattro valori.
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
+        SchedaEroe(
           key: const Key('obiettivi-dieta'),
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(TestiDieta.obiettiviTitolo, style: testo.titleMedium),
-                const SizedBox(height: 8),
-                if (o == null)
-                  Text(
-                    TestiDieta.obiettiviMancanti,
-                    style: testo.bodyMedium?.copyWith(color: c.testoSecondario),
-                  )
-                else
-                  Wrap(
-                    spacing: 20,
-                    runSpacing: 8,
-                    children: [
-                      _Valore(valore: '${o.kcal}', etichetta: 'kcal'),
-                      _Valore(
-                        valore: '${formattaValore(o.proteineG)} g',
-                        etichetta: 'proteine',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.flag_outlined, size: 20, color: c.sullEroe),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      TestiDieta.obiettiviTitolo,
+                      style: testo.titleMedium?.copyWith(color: c.sullEroe),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Spazi.m),
+              if (o == null)
+                Text(
+                  TestiDieta.obiettiviMancanti,
+                  style: testo.bodyMedium?.copyWith(
+                    color: c.sullEroe.withValues(alpha: 0.85),
+                  ),
+                )
+              else ...[
+                _Valore(valore: '${o.kcal}', etichetta: 'kcal', grande: true),
+                const SizedBox(height: Spazi.m),
+                Row(
+                  children: [
+                    for (final (valore, etichetta, colore) in [
+                      (
+                        '${formattaValore(o.proteineG)} g',
+                        'proteine',
+                        c.proteine,
                       ),
-                      _Valore(
-                        valore: '${formattaValore(o.carboidratiG)} g',
-                        etichetta: 'carboidrati',
+                      (
+                        '${formattaValore(o.carboidratiG)} g',
+                        'carboidrati',
+                        c.carboidrati,
                       ),
-                      _Valore(
-                        valore: '${formattaValore(o.grassiG)} g',
-                        etichetta: 'grassi',
+                      ('${formattaValore(o.grassiG)} g', 'grassi', c.grassi),
+                    ]) ...[
+                      if (etichetta != 'proteine') const SizedBox(width: 8),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: c.sullEroe.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(Raggi.m),
+                          ),
+                          child: _Valore(
+                            valore: valore,
+                            etichetta: etichetta,
+                            punto: colore,
+                          ),
+                        ),
                       ),
                     ],
-                  ),
+                  ],
+                ),
               ],
-            ),
+            ],
           ),
         ),
         if (aggiornatoIl != null)
@@ -317,30 +343,84 @@ class _IntestazioneDieta extends StatelessWidget {
 /// Un obiettivo: valore grande ed etichetta sotto, letti insieme dal lettore
 /// di schermo ("2000 kcal").
 class _Valore extends StatelessWidget {
-  const _Valore({required this.valore, required this.etichetta});
+  const _Valore({
+    required this.valore,
+    required this.etichetta,
+    this.grande = false,
+    this.punto,
+  });
 
   final String valore;
   final String etichetta;
 
+  /// Valore principale (kcal): numero molto grande.
+  final bool grande;
+
+  /// Pallino colorato del macronutriente accanto all'etichetta.
+  final Color? punto;
+
   @override
   Widget build(BuildContext context) {
     final testo = Theme.of(context).textTheme;
+    final c = context.colori;
+    final secondario = c.sullEroe.withValues(alpha: 0.85);
+    final etichettaTesto = Text(
+      etichetta,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: testo.bodySmall?.copyWith(color: secondario),
+    );
     return MergeSemantics(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            valore,
-            style: testo.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          Text(
-            etichetta,
-            style: testo.bodyMedium?.copyWith(
-              color: context.colori.testoSecondario,
+      child: grande
+          // Un solo testo che va a capo: con il testo ingrandito "kcal"
+          // scende sotto il numero invece di uscire dalla card.
+          ? Wrap(
+              spacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              children: [
+                Text(
+                  valore,
+                  style: testo.displaySmall?.copyWith(color: c.sullEroe),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    etichetta,
+                    style: testo.titleMedium?.copyWith(color: secondario),
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    valore,
+                    style: testo.titleMedium?.copyWith(color: c.sullEroe),
+                  ),
+                ),
+                Row(
+                  children: [
+                    if (punto != null) ...[
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: punto,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: c.sullEroe, width: 1),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                    ],
+                    Flexible(child: etichettaTesto),
+                  ],
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }

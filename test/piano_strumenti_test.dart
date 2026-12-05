@@ -732,6 +732,15 @@ void main() {
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
       }
+      // Sopra l'elenco c'è il riepilogo del triage: si scorre fino al nome.
+      await tester.scrollUntilVisible(
+        find.text(nome),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      // In cima alla vista, lontano dalla barra in basso e da "Invita".
+      await tester.ensureVisible(find.text(nome));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(nome));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('azione-piano')));

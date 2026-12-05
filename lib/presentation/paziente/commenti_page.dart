@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/dipendenze.dart';
 import '../../domain/modelli/storico.dart';
 import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
+import '../comuni/animazioni.dart';
 import '../comuni/commento_view.dart';
 import '../comuni/formato_data.dart';
 import '../comuni/stati_view.dart';
@@ -135,7 +136,7 @@ class _CommentiPageState extends State<CommentiPage> {
                   testo: m.testo,
                   riferimento: riferimentoCommento(m),
                   nuovo: m.nonLetto,
-                );
+                ).entrata(context, i);
               },
             ),
     );

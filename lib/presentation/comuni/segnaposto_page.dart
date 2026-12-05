@@ -41,7 +41,24 @@ class IntestazioneSezione extends StatelessWidget
       toolbarHeight: 96,
       backgroundColor: c.sfondo,
       titleSpacing: 20,
-      actions: azioni,
+      actionsPadding: const EdgeInsets.only(right: 12),
+      // Azioni (campanella, profilo) in cerchi chiari con bordo sottile.
+      actions: [
+        for (final a in azioni)
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: IconButtonTheme(
+              data: IconButtonThemeData(
+                style: IconButton.styleFrom(
+                  backgroundColor: c.superficie,
+                  foregroundColor: c.testo,
+                  side: BorderSide(color: c.bordo),
+                ),
+              ),
+              child: a,
+            ),
+          ),
+      ],
       title: MediaQuery.withClampedTextScaling(
         maxScaleFactor: scalaTestoMassima,
         child: Column(
@@ -85,6 +102,7 @@ class SegnapostoPage extends StatelessWidget {
     this.sottotitolo,
     this.azioni = const [],
     this.contenutoExtra,
+    this.titoloVuoto,
   });
 
   final String titolo;
@@ -93,6 +111,9 @@ class SegnapostoPage extends StatelessWidget {
   final String descrizione;
   final List<Widget> azioni;
   final Widget? contenutoExtra;
+
+  /// Titolo dello stato vuoto; predefinito "In arrivo".
+  final String? titoloVuoto;
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +128,7 @@ class SegnapostoPage extends StatelessWidget {
           Expanded(
             child: StatoVuotoView(
               icona: icona,
-              titolo: '$titolo · ${Testi.inArrivo.toLowerCase()}',
+              titolo: titoloVuoto ?? Testi.inArrivo,
               messaggio: descrizione,
             ),
           ),

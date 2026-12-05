@@ -483,3 +483,12 @@ Scheda Trello: *[MC] Promemoria e notifiche (paziente e nutrizionista)* (UC_GN_1
 - **Permessi**: l'utente può cambiare solo `letta_il` ed `esito` delle proprie notifiche.
 - **Visite**: promemoria 24 ore prima della prossima visita futura (se il momento è passato, niente); le righe "visita fissata/spostata/annullata" le crea la scheda "Avvisi sulle visite" (fase 4), la campanella le sa già mostrare.
 - Prova SQL locale: `supabase/tests/notifiche.sql`, 19 righe OK.
+
+### D58 · Design system chiaro e scuro (revisione grafica, PR "migliorie estetiche")
+
+- **Tema scuro**: l'app segue l'impostazione del telefono (`ThemeMode.system`). Palette scura in `CenatoColori.scuro`, con gli stessi ruoli della chiara; i contrasti AA (testo 4,5:1, bordi e semaforo 3:1) sono verificati in `test/tema_test.dart` per entrambe.
+- **Token** in `lib/core/tema/tema.dart`: `Spazi`, `Raggi`, `Durate`, ombre morbide e sfumatura delle intestazioni. Le pagine continuano a non scrivere colori a mano.
+- **Componenti** in `lib/presentation/comuni/design.dart` (`SchedaEroe`, `AnelloProgresso`, `IllustrazioneVuota`, `BarraMacro`, `AvatarIniziali`, `GruppoVoci`, `Aptico`).
+- **Semaforo**: i colori del RAD restano invariati nel tema chiaro; l'anello colorato attorno all'avatar ripete la pillola con testo e icona, non la sostituisce (RNF_U_3). Il riepilogo del triage conta i pazienti attivi per colore ed è un indicatore di attenzione, non una misura clinica.
+- **Feedback aptico** leggero su check-in, peso salvato, cambio sezione e azioni rapide; le animazioni si annullano con "Riduci animazioni".
+- Nessun requisito cambiato: testi, flussi e regole restano quelli del RAD.
