@@ -8,6 +8,7 @@ import '../../domain/modelli/dashboard.dart';
 import '../../domain/modelli/paziente.dart';
 import '../../domain/modelli/piano.dart';
 import '../../domain/repository/pazienti_repository.dart';
+import '../comuni/animazioni.dart';
 import '../comuni/campanella.dart';
 import '../comuni/errore_limite_dialog.dart';
 import '../comuni/componenti.dart';
@@ -300,7 +301,7 @@ class _PazientiPageState extends State<PazientiPage> {
               ),
             )
           else
-            for (final r in visibili) ...[
+            for (final (i, r) in visibili.indexed) ...[
               _RigaPaziente(
                 riga: r,
                 oggi: adesso,
@@ -308,7 +309,7 @@ class _PazientiPageState extends State<PazientiPage> {
                 // azioni rapide (UC_GAD_2).
                 onTap: () =>
                     context.push(Rotte.nutDettaglio(r.id), extra: r.nome),
-              ),
+              ).entrata(context, i),
               const SizedBox(height: 8),
             ],
           if (inAttesa.isNotEmpty) ...[

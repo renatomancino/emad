@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cenato/presentation/comuni/barra_navigazione.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:cenato/core/tema/tema.dart';
@@ -494,7 +495,7 @@ void main() {
 
       await tester.tap(
         find.descendant(
-          of: find.byType(NavigationBar),
+          of: find.byType(BarraNavigazione),
           matching: find.text('Profilo'),
         ),
       );

@@ -1,5 +1,6 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cenato/presentation/comuni/barra_navigazione.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:cenato/data/finto/dipendenze_finte.dart';
@@ -262,7 +263,7 @@ void main() {
       await tocca(
         tester,
         find.descendant(
-          of: find.byType(NavigationBar),
+          of: find.byType(BarraNavigazione),
           matching: find.text('Profilo'),
         ),
       );
@@ -331,7 +332,7 @@ void main() {
       await tocca(
         tester,
         find.descendant(
-          of: find.byType(NavigationBar),
+          of: find.byType(BarraNavigazione),
           matching: find.text('Profilo'),
         ),
       );

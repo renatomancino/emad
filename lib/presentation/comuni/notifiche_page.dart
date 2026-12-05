@@ -6,6 +6,7 @@ import '../../core/tema/tema.dart';
 import '../../domain/modelli/notifica.dart';
 import '../../domain/repository/notifiche_repository.dart';
 import '../../domain/repository/pazienti_repository.dart' show ErroreOperazione;
+import 'animazioni.dart';
 import 'formato_data.dart';
 import 'stati_view.dart';
 
@@ -179,7 +180,7 @@ class _NotifichePageState extends State<NotifichePage> {
                 notifica: elenco[i],
                 oggi: widget.adesso(),
                 onTap: () => _apri(elenco[i]),
-              ),
+              ).entrata(context, i),
             ),
     );
   }

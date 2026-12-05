@@ -47,6 +47,8 @@ dependencies:
   http: ^1.6.0
   intl: ^0.20.3
   url_launcher: ^6.3.3
+  skeletonizer: ^3.0.0
+  flutter_animate: ^4.5.2
 
 dev_dependencies:
   flutter_test:

@@ -1,10 +1,15 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../core/costanti/testi.dart';
 import '../../core/tema/tema.dart';
 import 'componenti.dart';
 
-/// Stato di caricamento (CLAUDE.md, "Come lavorare": caricamento, vuoto, errore).
+/// Stato di caricamento (CLAUDE.md, "Come lavorare": caricamento, vuoto,
+/// errore). Al posto della sola rotellina, schede "scheletro" che
+/// luccicano (pacchetto `skeletonizer`, ispirato agli *skeleton/shimmer* di
+/// 21st.dev): si capisce subito che cosa sta arrivando. Il messaggio resta
+/// per gli screen reader e sotto le schede.
 class CaricamentoView extends StatelessWidget {
   const CaricamentoView({super.key, this.messaggio = Testi.caricamento});
 
@@ -12,20 +17,79 @@ class CaricamentoView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colori;
     // Scorrevole come gli altri stati: dentro una scheda molto bassa (testo
     // grande, schermo piccolo) non va in overflow.
-    return Center(
+    return Semantics(
+      liveRegion: true,
+      label: messaggio,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(16),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 16),
-            Text(
-              messaggio,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
+            ExcludeSemantics(
+              child: Skeletonizer(
+                effect: ShimmerEffect(
+                  baseColor: c.bordo,
+                  highlightColor: c.superficie,
+                ),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < 3; i++)
+                      Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
+                            children: [
+                              const Bone.circle(size: 44),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Bone.text(
+                                      words: 2,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    const Bone.text(words: 4),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: c.primario,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    messaggio,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: c.testoSecondario),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
