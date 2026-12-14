@@ -163,11 +163,12 @@ void main() {
   group('Promemoria della visita (RF_GN_4)', () {
     test('24 ore prima, con l\'ora e senza altro', () {
       final v = promemoriaVisita(
-        inizioVisita: DateTime(2026, 11, 25, 15, 30),
+        // 15:30 a Roma (14:30 UTC): il testo usa sempre l'ora di Roma.
+        inizioVisita: DateTime.utc(2026, 11, 25, 14, 30),
         preferenze: const PreferenzeNotifiche(),
         adesso: _lunedi7,
       )!;
-      expect(v.quando, DateTime(2026, 11, 24, 15, 30));
+      expect(v.quando, DateTime.utc(2026, 11, 24, 14, 30));
       expect(v.id, idPromemoriaVisita);
       expect(v.testo, contains('15:30'));
     });

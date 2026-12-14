@@ -13,6 +13,7 @@ import '../comuni/animazioni.dart';
 import '../comuni/campanella.dart';
 import '../comuni/errore_limite_dialog.dart';
 import '../comuni/componenti.dart';
+import '../comuni/formato_agenda.dart';
 import '../comuni/formato_data.dart';
 import '../comuni/semaforo_view.dart';
 import '../comuni/segnaposto_page.dart';
@@ -386,7 +387,7 @@ class _RigaPaziente extends StatelessWidget {
         if (!archiviato)
           visita == null
               ? 'Nessuna visita fissata'
-              : 'Visita: ${FormatoData.conOra(visita)}',
+              : 'Visita: ${FormatoAgenda.conOra(visita)}',
       ].join('\n'),
       // Gli archiviati restano fuori dal semaforo (scheda: "fuori dal
       // semaforo di default").

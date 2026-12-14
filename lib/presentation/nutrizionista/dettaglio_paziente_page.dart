@@ -16,15 +16,18 @@ import '../../domain/repository/pazienti_repository.dart';
 import '../comuni/archiviazione_dialog.dart';
 import '../comuni/componenti.dart';
 import '../comuni/errore_limite_dialog.dart';
+import '../comuni/formato_agenda.dart';
 import '../comuni/formato_data.dart';
 import '../comuni/registra_peso_sheet.dart';
 import '../comuni/segnaposto_page.dart' show EtichettaStato;
+import '../comuni/scheda_visite.dart';
 import '../comuni/semaforo_view.dart';
 import '../comuni/stati_view.dart';
 import '../nutrizionista/alimenti/ricerca_alimento.dart' show formattaValore;
 import '../paziente/andamento_page.dart';
 import 'aderenza_per_pasto_view.dart';
 import 'commento_sheet.dart';
+import 'finestra_prenotazione_card.dart';
 import '../paziente/storico_page.dart';
 import '../comuni/design.dart';
 
@@ -141,10 +144,10 @@ class _DettaglioPazientePageState extends State<DettaglioPazientePage>
     _avviso('Peso salvato: ${formattaValore(salvata.valoreKg)} kg.');
   }
 
-  void _fissaVisita() {
-    // Aggancio: il calendario completo arriva con la fase 4 (UC_GV_1).
-    context.go(Rotte.nutCalendario);
-  }
+  /// Apre il calendario sul paziente per fissare (o spostare) la visita
+  /// (UC_GV_1).
+  void _fissaVisita() =>
+      context.go(Rotte.nutCalendarioPaziente(widget.pazienteId));
 
   void _commenta() {
     _schede.animateTo(SezioneDettaglio.checkIn.index);
@@ -337,6 +340,8 @@ class _DettaglioPazientePageState extends State<DettaglioPazientePage>
       onObiettivi: () => _apri(Rotte.nutObiettivi(widget.pazienteId)),
     ),
     SezioneDettaglio.visite => _SezioneVisite(
+      dip: widget.dip,
+      adesso: widget.adesso,
       riga: riga,
       solaLettura: _archiviato,
       onFissa: _fissaVisita,
@@ -429,12 +434,12 @@ class _Intestazione extends StatelessWidget {
                 Icons.event_outlined,
                 prossima == null
                     ? 'Nessuna visita fissata'
-                    : 'Prossima visita: ${FormatoData.conOra(prossima)}',
+                    : 'Prossima visita: ${FormatoAgenda.conOra(prossima)}',
               ),
               if (ultima != null)
                 info(
                   Icons.history,
-                  'Ultima visita: ${FormatoData.conOra(ultima)}',
+                  'Ultima visita: ${FormatoAgenda.conOra(ultima)}',
                 ),
               const SizedBox(height: Spazi.l),
               azioni,
@@ -895,53 +900,61 @@ class _SezionePianoState extends State<_SezionePiano> {
   }
 }
 
-/// Prossima e ultima visita (RF_GV_3). L'agenda completa è della fase 4.
+/// Visite del paziente (RF_GV_3, RF_GV_7): prossima e ultima visita, finestra
+/// di prenotazione e accesso al calendario per fissare una visita.
 class _SezioneVisite extends StatelessWidget {
   const _SezioneVisite({
+    required this.dip,
     required this.riga,
     required this.solaLettura,
     required this.onFissa,
+    required this.adesso,
   });
 
+  final Dipendenze dip;
   final RigaDashboard riga;
   final bool solaLettura;
   final VoidCallback onFissa;
+  final DateTime Function() adesso;
 
   @override
   Widget build(BuildContext context) {
     final prossima = riga.prossimaVisita;
-    final ultima = riga.ultimaVisita;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        RigaElenco(
-          leading: const IconaTonale(icona: Icons.event, dimensione: 40),
-          titolo: 'Prossima visita',
-          sottotitolo: prossima == null
-              ? 'Nessuna visita fissata'
-              : FormatoData.conOra(prossima),
-        ),
-        const SizedBox(height: 8),
-        RigaElenco(
-          leading: const IconaTonale(icona: Icons.history, dimensione: 40),
-          titolo: 'Ultima visita',
-          sottotitolo: ultima == null
-              ? 'Nessuna visita svolta'
-              : FormatoData.conOra(ultima),
+        SchedaProssimaUltimaVisita(
+          prossima: prossima,
+          ultima: riga.ultimaVisita,
         ),
         if (!solaLettura) ...[
           const SizedBox(height: 16),
+          FinestraPrenotazioneCard(
+            dip: dip,
+            pazienteId: riga.id,
+            ultimaVisita: riga.ultimaVisita,
+            adesso: adesso,
+          ),
+          const SizedBox(height: 16),
           FilledButton.icon(
+            key: const Key('fissa-visita'),
             icon: const Icon(Icons.event_available_outlined),
             label: const Text('Fissa visita'),
             onPressed: prossima == null ? onFissa : null,
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('apri-calendario-paziente'),
+            icon: const Icon(Icons.calendar_month_outlined),
+            label: const Text('Vedi nel calendario'),
+            onPressed: onFissa,
           ),
           if (prossima != null)
             const Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text(
                 'Il paziente ha già una visita futura: se ne può avere una '
-                'sola alla volta.',
+                'sola alla volta. Dal calendario puoi spostarla o annullarla.',
               ),
             ),
         ],

@@ -5,6 +5,7 @@ import '../../domain/repository/file_csv.dart';
 import '../../domain/repository/promemoria_locali.dart';
 import '../dispositivo/file_csv_dispositivo.dart';
 import '../alimenti_repository.dart';
+import 'agenda_repository_finto.dart';
 import 'alimenti_cache_in_memoria.dart';
 import 'fonte_alimenti_online_finta.dart';
 import 'auth_repository_finto.dart';
@@ -30,8 +31,7 @@ class DipendenzeFinte {
     this.fileCsv = const FileCsvDispositivo(),
   }) : dati = dati ?? DatiFinti(),
        auth = AuthRepositoryFinto(ruoloIniziale: ruolo) {
-    pazienti = PazientiRepositoryFinto(this.dati)
-      ..alScollegamento = auth.scollega;
+    pazienti = PazientiRepositoryFinto(this.dati);
     abbonamento = AbbonamentoRepositoryFinto(this.dati);
     collegamento = CollegamentoRepositoryFinto(auth);
     profilo = ProfiloRepositoryFinto(auth);
@@ -49,6 +49,18 @@ class DipendenzeFinte {
       dati: this.dati,
       checkIn: checkIn,
     );
+    agenda = AgendaRepositoryFinto(
+      dati: this.dati,
+      notifiche: notifiche,
+      mioPazienteId: () => collegamento.pazienteId,
+    );
+    // Archiviazione e scollegamento annullano le visite future (SCD_2).
+    pazienti.allaArchiviazione = (id) =>
+        agenda.annullaFuture(id, dalPaziente: false);
+    pazienti.alScollegamento = () {
+      agenda.annullaFuture(collegamento.pazienteId, dalPaziente: true);
+      auth.scollega();
+    };
     // Come i trigger 012 e 014: commento e nuovo piano -> notifica.
     commenti.alNuovoCommento = (_, checkInId) => notifiche.aggiungi(
       Ruolo.paziente,
@@ -81,6 +93,7 @@ class DipendenzeFinte {
   late final MisureRepositoryFinto misure;
   late final CommentiRepositoryFinto commenti;
   late final NotificheRepositoryFinto notifiche;
+  late final AgendaRepositoryFinto agenda;
   final PromemoriaLocaliFinti promemoria = PromemoriaLocaliFinti();
 
   /// Con `CENATO_NOTIFICHE_VERE` (main.dart) le notifiche locali vere del
@@ -106,6 +119,7 @@ class DipendenzeFinte {
     commenti: commenti,
     notifiche: notifiche,
     promemoria: promemoriaVere ?? promemoria,
+    agenda: agenda,
     fileCsv: fileCsv,
   );
 }

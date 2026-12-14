@@ -81,7 +81,14 @@ class AggiornaNotifiche {
       ),
       idDaSostituire: idPromemoriaPasti,
     );
-    // La visita arriva con la fase 4: senza tabella o senza rete, niente.
+    // Le visite già finite diventano Svolte e, se la finestra di
+    // prenotazione si è aperta, nasce l'avviso "puoi prenotare" (RF_GN_5):
+    // senza cron sul piano gratuito lo si fa qui, all'apertura dell'app. Senza
+    // rete si va avanti con ciò che c'è.
+    try {
+      await dip.agenda.segnaVisiteSvolte();
+      await dip.agenda.avvisiFinestra();
+    } catch (_) {}
     DateTime? visita;
     try {
       visita = await dip.notifiche.prossimaVisita(id);

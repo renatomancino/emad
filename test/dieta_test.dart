@@ -411,6 +411,7 @@ void main() {
         commenti: d.commenti,
         notifiche: d.notifiche,
         promemoria: d.promemoria,
+        agenda: d.agenda,
       );
       await tester.pumpWidget(
         MaterialApp(

@@ -62,6 +62,12 @@ class NotificheRepositoryFinto extends NotificheRepository {
     return n;
   }
 
+  /// Tutte le notifiche di un ruolo (per i test e per l'agenda finta).
+  List<Notifica> tutte(Ruolo per) => [
+    for (final (r, n) in _righe)
+      if (r == per) n,
+  ];
+
   Iterable<Notifica> get _mie {
     final r = ruolo();
     return [

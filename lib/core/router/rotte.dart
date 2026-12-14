@@ -52,6 +52,11 @@ abstract final class Rotte {
   static String nutPiano(String pazienteId) =>
       '/nutrizionista/pazienti/$pazienteId/piano';
   static const nutCalendario = '/nutrizionista/calendario';
+
+  /// Calendario già filtrato su un paziente (UC_GV_1): da qui si fissa o si
+  /// sposta la sua visita.
+  static String nutCalendarioPaziente(String pazienteId) =>
+      '$nutCalendario?paziente=$pazienteId';
   static const nutDisponibilita = '/nutrizionista/disponibilita';
   static const nutProfilo = '/nutrizionista/profilo';
 

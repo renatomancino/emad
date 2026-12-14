@@ -92,6 +92,10 @@ class _NotifichePageState extends State<NotifichePage> {
   /// Schermata collegata alla notifica, se c'è.
   String? _destinazione(Notifica n) {
     if (widget.perNutrizionista) {
+      // Avvisi sulle visite (prenotata o annullata dal paziente): si apre il
+      // calendario (RF_GN_5, UC_GV_1); gli altri vanno alla scheda del
+      // paziente.
+      if (n.tipo.suVisita) return Rotte.nutCalendario;
       final id = n.riferimento['paziente_id'];
       return id is String ? Rotte.nutDettaglio(id) : null;
     }

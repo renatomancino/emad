@@ -280,7 +280,10 @@ GoRouter creaRouter(Dipendenze dip) {
             routes: [
               GoRoute(
                 path: Rotte.nutCalendario,
-                builder: (context, stato) => const CalendarioPage(),
+                builder: (context, stato) => CalendarioPage(
+                  dip: dip,
+                  pazienteId: stato.uri.queryParameters['paziente'],
+                ),
               ),
             ],
           ),

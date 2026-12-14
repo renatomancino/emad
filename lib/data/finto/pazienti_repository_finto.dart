@@ -81,6 +81,10 @@ class PazientiRepositoryFinto extends PazientiRepository {
   /// finta lo collega all'autenticazione finta).
   void Function()? alScollegamento;
 
+  /// Chiamato quando il nutrizionista archivia un paziente (annulla le visite
+  /// future, SCD_2).
+  void Function(String pazienteId)? allaArchiviazione;
+
   @override
   Future<List<PazienteElenco>> elencoPazienti() async => List.of(dati.pazienti);
 
@@ -189,6 +193,7 @@ class PazientiRepositoryFinto extends PazientiRepository {
   @override
   Future<void> archivia(String pazienteId) async {
     _cambiaStato(pazienteId, StatoPaziente.archiviato);
+    allaArchiviazione?.call(pazienteId);
     notifyListeners();
   }
 

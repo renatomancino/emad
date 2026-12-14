@@ -50,6 +50,9 @@ class _PazienteShellState extends State<PazienteShell>
       dip.piani.addListener(_aggiornaPromemoria);
       dip.checkIn.addListener(_aggiornaPromemoria);
       dip.notifiche.addListener(_aggiornaPromemoria);
+      // Prenotare, annullare o spostare una visita riprogramma il promemoria
+      // (RF_GN_4).
+      dip.agenda.addListener(_aggiornaPromemoria);
       unawaited(_avvio(dip));
     }
     _aggiorna();
@@ -84,6 +87,7 @@ class _PazienteShellState extends State<PazienteShell>
     dip?.piani.removeListener(_aggiornaPromemoria);
     dip?.checkIn.removeListener(_aggiornaPromemoria);
     dip?.notifiche.removeListener(_aggiornaPromemoria);
+    dip?.agenda.removeListener(_aggiornaPromemoria);
     super.dispose();
   }
 

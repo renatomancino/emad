@@ -1,3 +1,4 @@
+import '../domain/repository/agenda_repository.dart';
 import '../domain/repository/alimenti_repository.dart';
 import '../domain/repository/auth_repository.dart';
 import '../domain/repository/check_in_repository.dart';
@@ -32,6 +33,7 @@ class Dipendenze {
     required this.commenti,
     required this.notifiche,
     required this.promemoria,
+    required this.agenda,
     this.fileCsv = const FileCsvDispositivo(),
   });
 
@@ -60,6 +62,10 @@ class Dipendenze {
 
   /// Notifiche locali del telefono (RNF_IN_2, docs/notifiche.md).
   final PromemoriaLocali promemoria;
+
+  /// Agenda delle visite: disponibilità, calendario, prenotazioni
+  /// (UC_GV_1-UC_GV_4).
+  final AgendaRepository agenda;
 
   /// Scelta e salvataggio dei file CSV (RF_GP_10, RF_GP_11); i test ne
   /// passano uno finto.

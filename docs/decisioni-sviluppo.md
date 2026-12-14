@@ -492,3 +492,23 @@ Scheda Trello: *[MC] Promemoria e notifiche (paziente e nutrizionista)* (UC_GN_1
 - **Semaforo**: i colori del RAD restano invariati nel tema chiaro; l'anello colorato attorno all'avatar ripete la pillola con testo e icona, non la sostituisce (RNF_U_3). Il riepilogo del triage conta i pazienti attivi per colore ed è un indicatore di attenzione, non una misura clinica.
 - **Feedback aptico** leggero su check-in, peso salvato, cambio sezione e azioni rapide; le animazioni si annullano con "Riduci animazioni".
 - Nessun requisito cambiato: testi, flussi e regole restano quelli del RAD.
+
+## Agenda visite (FASE 4, 11/01/2027)
+
+Schede Trello: *[RM] Disponibilità del nutrizionista e finestra di prenotazione*, *[RM] Calendario del nutrizionista*, *[MC] Prenotazione e annullamento della visita (paziente)*, *[MC] Avvisi sulle visite e collegamento con scheda cliente* (UC_GV_1-UC_GV_4, SC_GV_1-SC_GV_4, RF_GV_1-RF_GV_9, RF_GN_4, RF_GN_5, RNF_A_6). Prova guidata in `docs/prova-agenda.md`. RF_GV_10 (giorni non disponibili, priorità B) **non** si implementa.
+
+### D59 · Slot calcolati in Dart, controllati dal database (migrazione 015)
+
+- **Una sola funzione per gli slot**: `generaSlot` (`lib/domain/regole/slot.dart`), usata da calendario del nutrizionista, anteprima della Disponibilità e prenotazione del paziente. Gli slot partono dall'inizio di ogni fascia e si susseguono ogni `durata` minuti; l'ultimo, se incompleto, non esiste; a cambio ora legale un orario locale inesistente (02:30 dell'ultima domenica di marzo) non viene generato. Non c'è una RPC `slot_liberi`: gli slot non si salvano (come dice lo schema).
+- **Il database ricontrolla sempre**: `privato.verifica_slot` (usata da `prenota_visita` e `sposta_visita`) rifà lo stesso calcolo; la doppia prenotazione resta impedita dal vincolo `visite_slot_unico` (23P01 → CN003 "Slot non più disponibile"). Il nutrizionista può fissare anche fuori dalla disponibilità (con avviso), non su un orario già occupato.
+- **Fuso**: giorni e orari dell'agenda sono sempre **Europe/Rome** (`lib/domain/regole/fuso_agenda.dart`, `public.fuso_orario()`), qualunque sia il fuso del telefono; i test girano anche con `TZ=America/New_York`.
+- **Il paziente non legge le visite degli altri**: per sapere quali slot sono occupati usa la RPC `intervalli_occupati(da, a)` (solo intervalli, max 120 giorni, nessun nome).
+- **Stati (SCD_2)**: fissata/prenotata → annullata | svolta; annullata e svolta sono finali; una visita **Prenotata spostata dal nutrizionista diventa Fissata**. Il trigger `visite_transizione` rifiuta una visita attiva nel passato (CN005), le transizioni vietate (CN007) e "svolta" prima dell'inizio.
+- **Segna svolta**: `segna_visite_svolte()` porta a Svolta le visite finite; si chiama quando il calendario o Visite si aprono e all'avvio dell'area paziente (niente cron sul piano gratuito). Il nutrizionista può anche segnare svolta una visita già iniziata.
+- **Spostamento del paziente** [DA CONFERMARE]: RPC atomica `sposta_visita` (stesso stato, nuovo slot dentro **la sua finestra**, almeno 24 ore prima, CN003 se lo slot è preso). Estensione di SCD_2 (autotransizione); senza finestra aperta il paziente può solo annullare. Se si preferisce solo "annulla e prenota", basta togliere il pulsante "Sposta".
+- **Costanti** (tutte [DA CONFERMARE], un solo punto): 24 ore di preavviso (`ore_minime_annullamento()` / `oreMinimeAnnullamento`), finestra predefinita che si apre 28 giorni dopo l'ultima visita e dura 14 giorni (`lib/domain/regole/visite.dart`), slot calcolati al massimo 60 giorni avanti, durate proposte 30/45/60/90 minuti (il database accetta 10-240).
+- **Avvisi** (trigger `visite_notifica`): nutrizionista fissa/sposta/annulla → avviso al paziente; paziente prenota/annulla/sposta → avviso al nutrizionista; titoli generici con solo data e ora (`DD/MM alle HH:MM`), nessun nome né dato sanitario. L'avviso "puoi prenotare" lo crea `genera_avvisi_finestra()` quando il paziente apre l'app (uno per finestra, nessuno se ha già una visita futura). Al tocco il paziente va a Visite, il nutrizionista al Calendario.
+- **Promemoria locale** della visita (24 ore prima, RF_GN_4): si riprogramma a ogni prenotazione/spostamento/annullamento (`dip.agenda` notifica la shell del paziente) e all'avvio; il testo usa l'ora di Roma.
+- **Archiviazione/scollegamento**: le visite future si annullano già in `002_rls.sql` (`privato.annulla_visite_future`); provato in `supabase/tests/agenda.sql` e in `test/agenda_repository_test.dart`.
+- **Archiviati e scollegati** non vedono la sezione di prenotazione (nessuna finestra attiva).
+- Prova SQL locale: `supabase/tests/agenda.sql`, 73 righe OK.

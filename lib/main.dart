@@ -14,6 +14,7 @@ import 'data/finto/dieta_finta.dart';
 import 'data/finto/dashboard_finta.dart';
 import 'data/finto/dipendenze_finte.dart';
 import 'data/open_food_facts/open_food_facts_client.dart';
+import 'data/supabase/agenda_repository_supabase.dart';
 import 'data/supabase/alimenti_cache_supabase.dart';
 import 'data/supabase/collegamento_repository_supabase.dart';
 import 'data/notifiche_service.dart';
@@ -152,6 +153,7 @@ Future<void> main() async {
         commenti: CommentiRepositorySupabase(db),
         notifiche: NotificheRepositorySupabase(db),
         promemoria: NotificheService(),
+        agenda: AgendaRepositorySupabase(db),
       ),
     ),
   );

@@ -7,6 +7,7 @@ library;
 import '../modelli/check_in.dart';
 import '../modelli/notifica.dart';
 import '../modelli/piano_alimentare.dart';
+import 'fuso_agenda.dart';
 
 /// Orario del promemoria per tipo di pasto (scheda: colazione 8:00,
 /// spuntini 11:00 e 17:00, pranzo 13:00, cena 20:00). Costanti modificabili
@@ -128,9 +129,12 @@ PromemoriaLocale? promemoriaVisita({
     const Duration(hours: orePromemoriaVisita),
   );
   if (!quando.isAfter(adesso)) return null;
+  // L'ora della visita è sempre quella di Roma, qualunque sia il fuso del
+  // telefono (D59).
+  final r = inRoma(inizioVisita);
   final ora =
-      '${inizioVisita.hour.toString().padLeft(2, '0')}:'
-      '${inizioVisita.minute.toString().padLeft(2, '0')}';
+      '${r.hour.toString().padLeft(2, '0')}:'
+      '${r.minute.toString().padLeft(2, '0')}';
   return PromemoriaLocale(
     id: idPromemoriaVisita,
     quando: quando,

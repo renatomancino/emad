@@ -114,6 +114,7 @@ I valori **[DA CONFERMARE]** sono funzioni SQL: per cambiarli basta modificare u
 | `limite_pazienti('free' / 'start' / 'pro')` | 1 / 5 / illimitato | RF_GAD_4 |
 | `giorni_validita_invito()` | 7 | UC_GI_1 |
 | `ore_minime_annullamento()` | 24 | RF_GV_9 |
+| Durata e finestra predefinita della prenotazione | 28 giorni dopo l'ultima visita, 14 giorni (Dart, `lib/domain/regole/visite.dart`) | RF_GV_7 |
 | `prezzo_piano(piano, periodo)` | Start 12 €/mese o 120 €/anno; Pro 25 €/mese o 250 €/anno (centesimi, IVA esclusa) | RF_GAD_5 |
 | `privato.posti_occupati(...)` | Free: collegati a vita + inviti in attesa; Start: attivi + inviti in attesa | RF_GAD_4 |
 
@@ -127,3 +128,16 @@ Le soglie del semaforo (0,8 e 0,4) e i punti dei check-in stanno nel codice Dart
 - **`misure_peso`** invece di `misure`: le misure aggiuntive (RF_GM_3) sono priorità B e non si implementano.
 - **Paziente "Invitato"**: la riga in `pazienti` nasce con l'invito, senza utente; diventa Attivo quando il paziente accetta. Le righe mai collegate si possono eliminare (invito scaduto o revocato, SCD_3).
 - **Foto del pasto** (`CheckIn.fotoUrl`) non inclusa: RF_GD_5 è priorità B.
+
+## Agenda visite (migrazione 015)
+
+| Oggetto | Cosa fa | Requisito |
+|---|---|---|
+| `visite_transizione` (trigger) | Stati SCD_2, niente visite attive nel passato, "svolta" solo se iniziata; una Prenotata spostata dal nutrizionista diventa Fissata | UC_GV_1, RF_GV_4 |
+| `visite_notifica` (trigger) | Avvisi per fissa / sposta / annulla / prenota, testi generici | RF_GN_5 |
+| `privato.verifica_slot(...)` | Riverifica lo slot rispetto alla disponibilità | RNF_A_6 |
+| `prenota_visita`, `sposta_visita`, `annulla_visita` | Prenotare, spostare e annullare (paziente), 24 ore di preavviso | RF_GV_8, RF_GV_9 |
+| `salva_disponibilita(durata, fasce)` | Sostituisce disponibilità e durata in modo atomico | RF_GV_6 |
+| `intervalli_occupati(da, a)` | Intervalli occupati del proprio nutrizionista, senza nomi | RNF_A_6 |
+| `segna_visite_svolte()` | Le visite finite diventano Svolte | SCD_2 |
+| `genera_avvisi_finestra()` | Avviso "puoi prenotare" quando la finestra si apre | RF_GN_5 |
