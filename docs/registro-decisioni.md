@@ -1,6 +1,6 @@
 # 1. Registro delle decisioni (con motivazione)
 
-Tutte le decisioni prese il 10/11/2026 dal gruppo (Renato Mancino, Mario Celzo) con il supporto di Claude. La colonna "Dove" rimanda ai paragrafi e ai requisiti dei documenti collegati: **RAD** (EMAD_Cenato_RAD_V0.6.0), **BMC** (EMAD_Cenato_BMC_V0.3.0), **Business Case** (EMAD_Cenato_BC_V0.3.0).
+Le decisioni 1–27 sono state prese il 10/11/2026 dal gruppo (Renato Mancino, Mario Celzo) con il supporto di Claude; le decisioni 28 e 29 durante lo sviluppo dell’app (novembre–dicembre 2026). Il documento di riferimento è EMAD_Cenato_Registro_V0.4.0. La colonna "Dove" rimanda ai paragrafi e ai requisiti dei documenti collegati: **RAD** (EMAD_Cenato_RAD_V0.6.0), **BMC** (EMAD_Cenato_BMC_V0.3.0), **Business Case** (EMAD_Cenato_BC_V0.3.0).
 
 | # | Decisione | Motivazione / teoria | Dove |
 |---|---|---|---|
@@ -32,6 +32,7 @@ Tutte le decisioni prese il 10/11/2026 dal gruppo (Renato Mancino, Mario Celzo) 
 | 26 | **Errore al raggiungimento del limite del piano:** l'invito viene bloccato con un messaggio che spiega il motivo e le opzioni (cambio piano, archiviazione) | Il limite è la regola del modello di ricavi: il NUT deve capirla e poter agire | RAD RF_GAD_7, SC_GAD_2, UC_GI_1, §3.1.2 |
 | 27 | **RAD nel formato del RAD di riferimento (Esistere):** requisiti divisi in comuni, lato Nutrizionista e lato Paziente; scenari, casi d'uso, oggetti Entity/Control/Boundary e glossario in tabelle; stati di una visita al posto degli stati di un pasto; due Navigation Path; mock-up delle funzioni principali | Maggiore leggibilità e coerenza con il modello di Bruegge; richiesta del gruppo | RAD §3.2, §3.4 |
 | 28 | **Restyling grafico (25/11/2026):** titolo grande su sfondo chiaro al posto della fascia verde dei mock-up, card bianche con ombra morbida, icone tonali, filtri a pillole; font **Plus Jakarta Sans** (titoli) e **Inter** (testo), incorporati nell'app (licenza SIL OFL, nessun download a runtime); colori letti da un set che segue il tema (`CenatoColori`), pronto per un tema scuro. **Deroga ai mock-up del RAD** (`docs/rad/img/`, UI_*): le immagini non sono state rigenerate e non coincidono più con l'app | Aspetto professionale e attuale per la live demo (riferimenti: app salute e di prenotazione visite). Contrasto AA, aree di tocco da 48 dp e testo che segue le impostazioni del telefono restano garantiti (l'intestazione cresce fino a 1,3×). Nessuna modifica a logica, testi o requisiti | RAD RNF_U_3, §3.4.5; `docs/superpowers/specs/2026-11-25-restyling-grafico-design.md` |
+| 29 | **Quantità massima per voce del piano:** l’app accetta al massimo **5000 g** per alimento (il database fino a 10000 g, `salva_piano`). **Deroga a UC_GP_2:** il RAD chiede solo una quantità maggiore di zero, senza massimo | Guardia tecnica contro i refusi (200 digitato come 20000), non un requisito: nessun piano reale si avvicina a 5 kg per singolo alimento | RAD UC_GP_2 (flusso 4.1); `docs/decisioni-sviluppo.md` (`quantitaMaxG`) |
 
 # 2. Back-end: Supabase (valutazione del 10/11/2026)
 
