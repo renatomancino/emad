@@ -137,7 +137,12 @@ void main() {
     });
 
     test('testo generico: nessun dato sanitario (RNF_S)', () {
-      final piano = DietaFinta.piano();
+      // DietaFinta parte da "oggi - 7 giorni" (data reale): la si ancora alla
+      // data fissa del test, altrimenti dopo fine novembre 2026 il piano
+      // "inizierebbe" dopo _lunedi7 e non ci sarebbero promemoria.
+      final piano = DietaFinta.piano().copyWith(
+        dataInizio: DateTime(2026, 11, 16),
+      );
       final p = promemoriaPasti(
         piano: piano,
         preferenze: const PreferenzeNotifiche(),

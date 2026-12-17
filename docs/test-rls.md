@@ -172,7 +172,9 @@ Controlli nuovi in `rls.sql`:
 
 **Come sono stati eseguiti sul progetto.** Ogni file è stato inviato così com'è, tranne l'ultima istruzione: al posto del `select` finale e del `ROLLBACK` c'è un blocco che **solleva un'eccezione con il riepilogo** ("RIEPILOGO n OK su n | KO: …"). L'eccezione annulla la transazione in ogni caso, quindi nel database non resta nulla. Dopo ogni esecuzione è stato verificato che non ci fossero utenti di prova (`*.local`) e che il trigger `visite_transizione` fosse attivo.
 
-**Non eseguiti sul progetto**: `abbonamento.sql` ed `elimina_account.sql` lavorano sugli account demo del seed e ne presuppongono lo stato iniziale. Sul progetto quei dati sono già stati modificati usando l'app (per esempio Elena è passata a Start), quindi darebbero falsi KO. Si rieseguono dopo aver ricaricato il seed (vedi `docs/copione-demo.md`, "30 minuti prima"). Restano validi gli esiti del 23/11/2026 riportati sopra.
+**Seed e piani**: dopo i test sopra è stato **ricaricato il seed** (`supabase/seed.sql`, lo script di reset che tocca solo gli account `@example.com`). Così si è anche verificato che il seed funziona con i trigger di 015: semaforo Marco verde 1,00, Anna verde 1,00, Sara gialla 0,71, Paolo rosso 0,00. Su quei dati freschi `abbonamento.sql` ha dato **18 su 18 OK** (limite Free con il messaggio di RF_GAD_7, cambio piano simulato, ritorno a Free bloccato, revoca, scadenza). Non è stato eseguito `elimina_account.sql`: cancella account demo e, pur annullato, non aggiunge nulla ai 17/17 del 23/11/2026 (la funzione non è cambiata).
+
+**Prova dell'app lato database**: come Giulia `dashboard_pazienti()` restituisce i suoi 5 pazienti (4 con utente + l'invito di Chiara); come Marco `intervalli_occupati()` mostra le 2 visite future di altri pazienti senza dire di chi, e la tabella `visite` gli mostra solo la sua.
 
 **Buchi trovati**: nessuno. Non è servita una migrazione correttiva.
 
