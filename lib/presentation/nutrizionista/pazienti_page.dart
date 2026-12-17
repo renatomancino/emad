@@ -442,8 +442,13 @@ class _RiepilogoTriage extends StatelessWidget {
               // Quattro riquadri in fila; con testo molto grande due per riga.
               final perRiga =
                   MediaQuery.textScalerOf(context).scale(10) / 10 > 1.3 ? 2 : 4;
+              // Al primo layout maxWidth può valere 0: senza il limite a 0 la
+              // larghezza diventa negativa e SizedBox lancia un'eccezione.
               final larghezza =
-                  (vincoli.maxWidth - 6 * (perRiga - 1)) / perRiga;
+                  ((vincoli.maxWidth - 6 * (perRiga - 1)) / perRiga).clamp(
+                    0.0,
+                    double.infinity,
+                  );
               return Wrap(
                 spacing: 6,
                 runSpacing: 6,
