@@ -226,6 +226,68 @@ begin
   perform pg_temp.registra('NUT A', 'Visita futura annullata allo scollegamento', '1', c::text, c = 1);
   r := pg_temp.esegui(nut_a, format('select public.riattiva_paziente(%L)', paz_a1));
   perform pg_temp.registra('NUT A', 'Non riattiva chi si è scollegato da solo', 'CN009', r, r like 'CN009%');
+
+  -- ------------------------------------------------------- matrice estesa (fase 6, scheda "Test di sicurezza RLS")
+  -- Letture incrociate su agenda, notifiche e abbonamenti; scritture vietate;
+  -- RPC chiamate senza login. Stato a questo punto: A1 archiviato (scollegato),
+  -- A2 e "nuovo" attivi con NUT A, B1 attivo con NUT B.
+  c := (select count(*) from pg_class k join pg_namespace s on s.oid = k.relnamespace
+         where s.nspname = 'public' and k.relkind = 'r' and not k.relrowsecurity);
+  perform pg_temp.registra('sistema', 'RLS attiva su tutte le tabelle di public', '0 senza RLS', c::text, c = 0);
+  c := (select count(*) from pg_class k join pg_namespace s on s.oid = k.relnamespace
+         where s.nspname = 'public' and k.relkind = 'r'
+           and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = k.relname));
+  perform pg_temp.registra('sistema', 'Ogni tabella ha almeno una policy', '0 senza policy', c::text, c = 0);
+
+  c := pg_temp.conta(null, 'select count(*) from public.visite');
+  perform pg_temp.registra('anonimo', 'Non legge le visite', 'negato', c::text, c <= 0);
+  c := pg_temp.conta(null, 'select count(*) from public.notifiche');
+  perform pg_temp.registra('anonimo', 'Non legge le notifiche', 'negato', c::text, c <= 0);
+  c := pg_temp.conta(null, 'select count(*) from public.inviti');
+  perform pg_temp.registra('anonimo', 'Non legge gli inviti', 'negato', c::text, c <= 0);
+  c := pg_temp.conta(null, 'select count(*) from public.crea_invito(''Anonimo'')');
+  perform pg_temp.registra('anonimo', 'Non crea inviti (RPC)', 'negato', c::text, c = -1);
+  c := pg_temp.conta(null, format('select count(*) from (select public.prenota_visita(%L)) x', slot + interval '1 day'));
+  perform pg_temp.registra('anonimo', 'Non prenota visite (RPC)', 'negato', c::text, c = -1);
+  c := pg_temp.conta(null, 'select count(*) from (select public.elimina_account()) x');
+  perform pg_temp.registra('anonimo', 'Non chiama la cancellazione dell''account', 'negato', c::text, c = -1);
+
+  c := pg_temp.conta(nut_a, 'select count(*) from public.notifiche');
+  perform pg_temp.registra('NUT A', 'Legge le proprie notifiche (controllo positivo)', '>= 1', c::text, c >= 1);
+  c := pg_temp.conta(nut_b, format('select count(*) from public.notifiche where utente_id = %L', nut_a));
+  perform pg_temp.registra('NUT B', 'Non legge le notifiche di un altro nutrizionista', '0', c::text, c = 0);
+  c := pg_temp.conta(u_a2, format('select count(*) from public.notifiche where utente_id = %L', nut_a));
+  perform pg_temp.registra('PAZ A2', 'Non legge le notifiche del nutrizionista', '0', c::text, c = 0);
+  c := pg_temp.conta(nut_b, format('select count(*) from public.visite where nutrizionista_id = %L', nut_a));
+  perform pg_temp.registra('NUT B', 'Non legge le visite di un altro nutrizionista', '0', c::text, c = 0);
+  c := pg_temp.conta(nut_b, format('select count(*) from public.finestre_prenotazione where paziente_id = %L', paz_a2));
+  perform pg_temp.registra('NUT B', 'Non legge le finestre dei pazienti altrui', '0', c::text, c = 0);
+  c := pg_temp.conta(nut_b, format('select count(*) from public.disponibilita where nutrizionista_id = %L', nut_a));
+  perform pg_temp.registra('NUT B', 'Non legge la disponibilità di un altro nutrizionista', '0', c::text, c = 0);
+  c := pg_temp.conta(nut_b, format('select count(*) from public.abbonamenti where nutrizionista_id = %L', nut_a));
+  perform pg_temp.registra('NUT B', 'Non legge l''abbonamento di un altro nutrizionista', '0', c::text, c = 0);
+  c := pg_temp.conta(u_a2, 'select count(*) from public.abbonamenti');
+  perform pg_temp.registra('PAZ A2', 'Non legge gli abbonamenti', '0', c::text, c = 0);
+  c := pg_temp.conta(u_b1, format('select count(*) from public.obiettivi where paziente_id = %L', paz_a2));
+  perform pg_temp.registra('PAZ B1', 'Non legge gli obiettivi di un altro paziente', '0', c::text, c = 0);
+
+  r := pg_temp.esegui(nut_a, format('insert into public.abbonamenti (nutrizionista_id, piano, periodo_fatturazione, importo_cent) values (%L, %L, %L, 0)', nut_a, 'pro', 'annuale'));
+  perform pg_temp.registra('NUT A', 'Non si regala un abbonamento senza RPC', 'negato', r, r like '42501%');
+  r := pg_temp.esegui(u_a2, format('insert into public.commenti (check_in_id, nutrizionista_id, testo) values (%L, %L, %L)', ci_a1, nut_a, 'ciao'));
+  perform pg_temp.registra('PAZ A2', 'Il paziente non scrive commenti (non è una chat)', 'negato', r, r like '42501%');
+  r := pg_temp.esegui(nut_a, format('update public.notifiche set titolo = %L where utente_id = %L', 'x', nut_a));
+  perform pg_temp.registra('NUT A', 'Non riscrive il testo delle notifiche', 'negato', r, r like '42501%');
+  r := pg_temp.esegui(nut_b, format('update public.visite set nota = %L where nutrizionista_id = %L', 'manomessa', nut_a));
+  c := (select count(*) from public.visite where nota = 'manomessa');
+  perform pg_temp.registra('NUT B', 'Non modifica le visite di un altro nutrizionista', '0 righe', c::text, c = 0);
+  r := pg_temp.esegui(nut_b, format('delete from public.disponibilita where nutrizionista_id = %L', nut_a));
+  c := (select count(*) from public.disponibilita where nutrizionista_id = nut_a);
+  perform pg_temp.registra('NUT B', 'Non cancella la disponibilità di un altro', '7', c::text, c = 7);
+  r := pg_temp.esegui(u_b1, format('select public.sposta_visita(%L, %L)',
+         (select id from public.visite where paziente_id = paz_a1 limit 1), slot + interval '2 days'));
+  perform pg_temp.registra('PAZ B1', 'Non sposta la visita di un altro paziente', 'CN007', r, r like 'CN007%');
+  r := pg_temp.esegui(u_b1, format('select public.segna_commenti_letti(%L)', paz_a1));
+  perform pg_temp.registra('PAZ B1', 'Non segna letti i commenti di un altro paziente', '42501', r, r like '42501%');
 end;
 $$;
 

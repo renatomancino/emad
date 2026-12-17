@@ -122,9 +122,59 @@ Tutte `security definer` con controllo del chiamante; errori con codice e messag
 
 Le funzioni di supporto alle policy stanno nello schema `privato`, non esposto dall'API. Il **Security Advisor** di Supabase segnala solo le RPC qui sopra come "eseguibili da utenti autenticati" (e `verifica_invito` anche da anonimi): è il comportamento voluto.
 
-## Da completare in fase 6
+RPC aggiunte dopo (012–015), con lo stesso schema (controllo di `auth.uid()`, solo `authenticated`):
 
-La scheda "Test di sicurezza RLS (accessi consentiti e negati)" estenderà questi casi a tutte le tabelle e a tutte le combinazioni, compresi i pazienti archiviati con storico e la cancellazione dell'account (RF_GA_7).
+| Funzione | Chi | Cosa fa | Errori |
+|---|---|---|---|
+| `dashboard_pazienti()` | NUT | Dati della dashboard in una chiamata, `security invoker` (valgono le policy di chi chiama) | — |
+| `segna_commenti_letti(paziente)` | PAZ | Cambia **solo** `letto_il` dei commenti ai propri check-in | 42501 |
+| `genera_avvisi_inattivita()` | NUT | Avvisi "nessun check-in da 3 giorni" sui propri pazienti, senza doppioni | — |
+| `salva_disponibilita(durata, fasce)` | NUT | Sostituisce fasce e durata, rifiuta fasce invalide o sovrapposte | CN007, CN014 |
+| `intervalli_occupati(da, a)` | PAZ | Intervalli occupati del proprio nutrizionista, **senza** dire da chi | CN005, CN007 |
+| `sposta_visita(id, inizio)` | PAZ | Sposta la propria visita in modo atomico, fino a 24 ore prima | CN003, CN005, CN006, CN007 |
+| `segna_visite_svolte()` | NUT, PAZ | Le proprie visite concluse diventano Svolte | — |
+| `genera_avvisi_finestra()` | PAZ | Avviso "puoi prenotare" una volta per finestra | — |
+
+## Fase 6: test di sicurezza RLS (scheda "[RM] Test di sicurezza RLS")
+
+**Data**: 17/12/2026, progetto Supabase del gruppo (`eu-west-1`, Postgres 17), dopo aver applicato le migrazioni **010–015**, che mancavano sul progetto: c'erano 000–009.
+
+| Verifica | Come | Esito |
+|---|---|---|
+| RLS attiva su ogni tabella | `pg_class.relrowsecurity` sulle 24 tabelle di `public` | **24/24 attiva**; nessuna tabella senza policy |
+| Matrice 2 NUT × 4 PAZ + anonimo | `supabase/tests/rls.sql`, ora con **74 controlli**: i 50 sopra + 24 nuovi (n. 51–74) | progetto: **50/50** (parte originale) e **25/25** (parte nuova, con la prenotazione che la prepara); Postgres 16 locale: **74/74** |
+| Agenda: prenotazione fuori finestra, slot occupato, doppia prenotazione, 24 ore, archiviazione | `supabase/tests/agenda.sql` | progetto: **73/73** |
+| Invito oltre il limite via RPC | `rls.sql` n. 19 (CN001 con messaggio di RF_GAD_7) | OK |
+| Accesso anonimo a tabelle e RPC | `rls.sql` n. 1–4 e 53–58 | tutto negato |
+| Security Advisor di Supabase | `get_advisors` (sicurezza) | nessun errore; solo gli avvisi attesi sulle RPC `security definer` (vedi sopra) e la protezione dalle password compromesse, che è un'impostazione di Auth da attivare nella dashboard se il piano la offre |
+| Segreti nel repository e nella storia Git | ricerca di JWT, `service_role`, `sb_secret_`, chiavi private, `.env`, keystore in tutti i 97 commit | nessuno trovato; `.env` ignorato da Git (`.gitignore:52`) |
+
+Controlli nuovi in `rls.sql`:
+
+| # | Utente | Prova | Atteso |
+|---|---|---|---|
+| 51 | sistema | RLS attiva su tutte le tabelle di `public` | 0 senza RLS |
+| 52 | sistema | Ogni tabella ha almeno una policy | 0 senza policy |
+| 53–55 | anonimo | Non legge visite, notifiche, inviti | negato |
+| 56–58 | anonimo | Non chiama `crea_invito`, `prenota_visita`, `elimina_account` | negato |
+| 59 | NUT A | Legge le proprie notifiche (controllo positivo) | ≥ 1 |
+| 60–61 | NUT B, PAZ A2 | Non leggono le notifiche di NUT A | 0 |
+| 62–65 | NUT B | Non legge visite, finestre, disponibilità e abbonamento di NUT A | 0 |
+| 66 | PAZ A2 | Non legge gli abbonamenti | 0 |
+| 67 | PAZ B1 | Non legge gli obiettivi di un altro paziente | 0 |
+| 68 | NUT A | Non si inserisce un abbonamento senza RPC | negato |
+| 69 | PAZ A2 | Non scrive commenti (non è una chat) | negato |
+| 70 | NUT A | Non riscrive il testo delle notifiche | negato |
+| 71 | NUT B | Non modifica le visite di NUT A | 0 righe |
+| 72 | NUT B | Non cancella la disponibilità di NUT A | invariata |
+| 73 | PAZ B1 | Non sposta la visita di un altro paziente | CN007 |
+| 74 | PAZ B1 | Non segna letti i commenti di un altro paziente | 42501 |
+
+**Come sono stati eseguiti sul progetto.** Ogni file è stato inviato così com'è, tranne l'ultima istruzione: al posto del `select` finale e del `ROLLBACK` c'è un blocco che **solleva un'eccezione con il riepilogo** ("RIEPILOGO n OK su n | KO: …"). L'eccezione annulla la transazione in ogni caso, quindi nel database non resta nulla. Dopo ogni esecuzione è stato verificato che non ci fossero utenti di prova (`*.local`) e che il trigger `visite_transizione` fosse attivo.
+
+**Non eseguiti sul progetto**: `abbonamento.sql` ed `elimina_account.sql` lavorano sugli account demo del seed e ne presuppongono lo stato iniziale. Sul progetto quei dati sono già stati modificati usando l'app (per esempio Elena è passata a Start), quindi darebbero falsi KO. Si rieseguono dopo aver ricaricato il seed (vedi `docs/copione-demo.md`, "30 minuti prima"). Restano validi gli esiti del 23/11/2026 riportati sopra.
+
+**Buchi trovati**: nessuno. Non è servita una migrazione correttiva.
 
 ## Migrazione 006: recenti e preferiti degli alimenti
 
