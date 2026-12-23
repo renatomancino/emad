@@ -338,6 +338,7 @@ class _CalendarioPageState extends State<CalendarioPage> {
       floatingActionButton: _caricamento || _errore != null
           ? null
           : FloatingActionButton.extended(
+              heroTag: 'fissa-visita',
               key: const Key('nuova-visita'),
               onPressed: () => _fissa(_inizioPredefinito()),
               icon: const Icon(Icons.add),

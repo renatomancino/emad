@@ -131,7 +131,9 @@ class _DisponibilitaPageState extends State<DisponibilitaPage> {
 
   void _concludi() {
     final primo = widget.dip.auth.primoAccesso;
-    widget.dip.auth.concludiOnboarding();
+    // Solo al primo accesso: l'avviso fa ricaricare il router, che altrimenti
+    // rimetterebbe questa pagina subito dopo il ritorno al calendario.
+    if (primo) widget.dip.auth.concludiOnboarding();
     // Primo accesso: si prosegue con l'elenco pazienti (UC_GA_2, passo 6).
     // Altrimenti si torna da dove si era arrivati (profilo o calendario).
     if (!primo && context.canPop()) {

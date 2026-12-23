@@ -29,6 +29,7 @@ void main() {
   DipendenzeFinte nuovo(Ruolo ruolo) {
     final f = DipendenzeFinte(ruolo: ruolo);
     f.agenda.adesso = () => adesso;
+    f.notifiche.adesso = () => adesso;
     f.agenda.impostaDisponibilita(orario);
     f.agenda.impostaFinestra(
       'p1',

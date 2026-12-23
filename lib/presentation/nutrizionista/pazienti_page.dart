@@ -203,6 +203,7 @@ class _PazientiPageState extends State<PazientiPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'invita-paziente',
         onPressed: _caricamento ? null : _invita,
         icon: const Icon(Icons.person_add_alt_1),
         label: const Text('Invita'),
